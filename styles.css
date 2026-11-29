@@ -1612,3 +1612,20 @@ p.wo-say{display:block}
 .ram-list li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;font-size:14px;font-weight:800}
 .ram-list li + li{border-top:2px solid var(--line)}
 .ram-list li span{min-width:0;overflow-wrap:anywhere} .ram-list li b{flex:none;font-weight:900;color:var(--muted)}
+
+/* Share my routine: what the link carries, and the welcome peek at a shared routine */
+.shr-list{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:8px}
+.shr-list li{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:700;line-height:1.35}
+.shr-list li>span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green-soft)}
+.shr-list li>span svg{width:14px;height:14px;fill:var(--green-ink)}
+.shr-list li.no>span{background:var(--bg-soft)}
+.shr-list li.no>span svg{fill:var(--muted)}
+.shr-go .btn svg{width:18px;height:18px;fill:currentColor;margin-right:6px;vertical-align:-3px}
+.shr-peek{width:100%;display:grid;gap:8px;margin:4px 0 14px;text-align:left}
+.shr-sec{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;background:var(--card)}
+.shr-ico{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--green-soft)}
+.shr-ico svg{width:20px;height:20px;fill:var(--green-ink)}
+.shr-sec>div{min-width:0}
+.shr-sec b{display:block;font-size:15px}
+.shr-sec small{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+.shr-sec>div>span{display:block;font-size:13px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
