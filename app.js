@@ -1885,6 +1885,77 @@ async function shareApp() {
   catch (e) { toast(`${T("copyFail")} <b>${esc(url)}</b>`, "share", 6000); }
 }
 
+/* ================= Share my routine ================= */
+// A link that carries the routine itself: sections and habits only (titles, times, targets, days). Never the name,
+// notes, ticks, streak or rewards. Everything sits after "#", which browsers never send to a server, so opening the
+// link sends nothing anywhere; the app reads it on the phone and offers it as a ready-made routine.
+const SHARE_MAX = 24000; // characters after #r=; a full 30-section routine fits well under this
+function rtPack(r) {
+  const s = v => String(v == null ? "" : v).slice(0, 80);
+  return { v: 1, l: s(r.label || ""), b: (r.blocks || []).map(b => { const o = { i: s(b.id), t: s(b.title), c: s(b.icon) };
+    if (b.from && b.to) { o.f = s(b.from); o.e = s(b.to); if (b.remind) o.m = s(b.remind); } else if (b.range) o.r = s(b.range);
+    o.h = (b.items || []).map(i => { const h = { i: s(i.id), t: s(i.title) };
+      if (i.time) h.tm = s(i.time); if (goalOf(i.target)) h.g = goalOf(i.target); if (i.quest) h.q = 1; if (i.everyOtherDay) h.a = 1; if (i.useFocus) h.u = 1;
+      const on = weekdays(i.onDays); if (on) h.o = on; if (i.days === "work" || i.days === "off") h.d = i.days; if (typeof i.exercise === "boolean") h.x = i.exercise ? 1 : 0;
+      return h; });
+    return o; }) };
+}
+// Turn a packed routine back into a normal one. Anything unexpected is dropped; validateRoutine and clampText run after.
+function rtUnpack(p) {
+  if (!p || p.v !== 1 || !Array.isArray(p.b) || !p.b.length) return null;
+  const s = v => (typeof v === "string" ? v.slice(0, 80) : ""), t = v => (typeof v === "string" && /^\d{1,2}:\d{2}$/.test(v) ? v : "");
+  const blocks = p.b.slice(0, LIMITS.sections).filter(b => b && typeof b === "object" && Array.isArray(b.h)).map(b => {
+    const o = { id: slug(s(b.i) || s(b.t) || uid()), title: s(b.t) || T("custom"), icon: I[b.c] ? b.c : "star" };
+    if (t(b.f) && t(b.e)) { o.from = t(b.f); o.to = t(b.e); if (t(b.m)) o.remind = t(b.m); } else if (s(b.r)) o.range = s(b.r);
+    o.items = b.h.slice(0, LIMITS.items).filter(h => h && typeof h === "object" && s(h.t)).map(h => { const i = { id: slug(s(h.i) || s(h.t)), title: s(h.t) };
+      if (s(h.tm)) i.time = s(h.tm); if (goalOf(h.g)) i.target = goalOf(h.g); if (h.q === 1) i.quest = true; if (h.a === 1) i.everyOtherDay = true; if (h.u === 1) i.useFocus = true;
+      const on = weekdays(h.o); if (on) i.onDays = on; if (h.d === "work" || h.d === "off") i.days = h.d; if (h.x === 0 || h.x === 1) i.exercise = !!h.x;
+      return i; });
+    return o; }).filter(b => b.items.length);
+  if (!blocks.length) return null;
+  const r = { label: s(p.l) || T("shrLabel"), blocks, showWorkouts: false };
+  return validateRoutine(r) ? null : clampText(r);
+}
+const b64url = str => { const u = new TextEncoder().encode(str); let bin = ""; for (let k = 0; k < u.length; k++) bin += String.fromCharCode(u[k]); return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64url = str => { const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/")); const u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return new TextDecoder().decode(u); };
+function routineLink() { return `${OLD_HOME ? NEW_HOME : appURL()}#r=${b64url(JSON.stringify(rtPack(RAW)))}`; }
+// The routine inside a link opened on this phone, or null. Bad or oversized links are ignored quietly with a toast.
+function sharedFromHash() {
+  const h = location.hash || ""; if (!h.startsWith("#r=")) return null;
+  history.replaceState(null, "", location.pathname + location.search);
+  const code = h.slice(3);
+  try { if (code.length > SHARE_MAX) throw new Error("too long"); const r = rtUnpack(JSON.parse(unb64url(code))); if (!r) throw new Error("empty"); return r; }
+  catch (e) { setTimeout(() => toast(T("shrBad"), "x", 6500), 800); return null; }
+}
+async function shareRoutine() {
+  const url = routineLink();
+  if (url.length > SHARE_MAX) return toast(T("shrTooBig"), "x");
+  try { if (navigator.share) { await navigator.share({ title: T("shrShareTitle"), text: T("shrShareText", CFG.label || T("custom")), url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); toast(T("shrCopied"), "check"); sfx("ding"); }
+  catch (e) { toast(`${T("copyFail")} <b>${esc(url.slice(0, 60))}…</b>`, "share", 6000); }
+}
+function shareRtHTML() {
+  const habits = BLOCKS.reduce((n, b) => n + b.items.length, 0);
+  return `<div class="set-group"><p>${T("shrHelp")}</p>
+    <ul class="shr-list">${[["check", T("shrHas", BLOCKS.length, habits)], ["x", T("shrNot")]].map(([ic, t]) => `<li class="${ic === "x" ? "no" : ""}"><span aria-hidden="true">${I[ic]}</span>${t}</li>`).join("")}</ul>
+    <div class="row shr-go"><button class="btn small" type="button" data-act="shareRoutine">${I.share}${T("shrBtn")}</button></div></div>`;
+}
+// Welcome step for a shared routine: a quick look at what's inside, then use it (or pick your own instead).
+function renderWelcomeShared(el) {
+  const r = WEL.shared, n = countHabits(r);
+  el.innerHTML = `<div class="w-in"><div class="mascot cheer" id="wMascot">${mascotSVG()}</div><h2 class="green">${T("shrWTitle")}</h2>
+    <p>${T("shrWSub", esc(r.label), r.blocks.length, n)}</p>
+    <div class="shr-peek">${r.blocks.map(b => `<div class="shr-sec"><span class="shr-ico" aria-hidden="true">${I[b.icon] || I.star}</span><div><b>${esc(b.title)}</b>${b.from && b.to ? `<small>${esc(fmtRange(tm(b.from, 0), tm(b.to, 0)))}</small>` : ""}
+      <span>${b.items.slice(0, 4).map(i => esc(i.title)).join(" · ")}${b.items.length > 4 ? ` ${T("eveMore", b.items.length - 4)}` : ""}</span></div></div>`).join("")}</div>
+    ${WEL.switching ? `<p class="w-mix">${T("shrWKeep")}</p>` : `<label class="w-label" for="wName">${T("wNameQ")}</label><input class="field w-name" id="wName" value="${esc(WEL.name)}" placeholder="${T("namePh")}" maxlength="30" autocomplete="given-name">`}
+    <button class="btn" type="button" id="wShrGo">${T("shrWUse")}</button>
+    <div class="w-links"><button class="linkish" type="button" id="wShrNo">${WEL.switching ? T("shrWKeepMine") : T("shrWOwn")}</button></div></div>`;
+  if ($("wName")) $("wName").addEventListener("input", e => { WEL.name = e.target.value; });
+  $("wShrGo").onclick = () => welcomeDone(clone(WEL.shared));
+  $("wShrNo").onclick = () => { if (WEL.switching) closeWelcome(); else { WEL.step = 1; renderWelcome(); } };
+  jump($("wMascot"));
+}
+
 /* ================= Backups: gentle nudge + persistent storage ================= */
 // Browsers can clear site data when the phone is low on space. Ask to keep ours, and nudge for a backup file every 2 weeks.
 const BACKUP_EVERY = 14, NUDGE_SNOOZE = 7;
@@ -2136,6 +2207,7 @@ function renderRoutinePage(keep) {
       <div class="row"><button class="btn ghost small" type="button" data-act="ics">${T("icsAll")}</button></div>
       <p>${T("icsHelp")}</p></div>` },
     guide: { ico: "book", t: esc((g && g.title) || T("guide")), html: guideHTML },
+    sharert: { ico: "share", t: T("shrTitle"), html: shareRtHTML },
     file: { ico: "file", t: T("fileTitle"), html: () => `<div class="set-group"><p>${T("routineLocal")}</p>
       <div class="row"><button class="btn ghost small" type="button" data-act="exportRoutine">${T("downloadRoutine")}</button>
         <button class="btn ghost small danger-ghost" type="button" data-act="importRoutine">${T("importFile")}</button>
@@ -2162,6 +2234,7 @@ function renderRoutinePage(keep) {
       navRow({ sub: "packs", ico: "sprout", t: T("packsTitle"), s: nPacks ? T("packsRow", nPacks) : T("packsRowNone") }),
       navRow({ sub: "reminders", ico: "bell", t: T("reminders"), s: T("remCount", added, L.length), c: "gold" }),
       navRow({ sub: "guide", ico: "book", t: esc((g && g.title) || T("guide")), s: T("guideRow"), c: "pink" }),
+      navRow({ sub: "sharert", ico: "share", t: T("shrTitle"), s: T("shrRow"), c: "pink" }),
       navRow({ sub: "file", ico: "file", t: T("fileTitle"), s: T("fileRow"), c: "muted" })])}
     ${navList(T("rtStartOver"), [navRow({ attr: 'data-act="clearDay"', ico: "x", t: T("clearToday"), s: T("clearTodayHelp"), c: "danger", cls: "danger" }), navRow({ attr: 'data-act="template"', ico: "plus", t: T("newTemplate"), s: T("rtStartOverHelp"), c: "danger", cls: "danger" })])}`;
   }
@@ -2300,6 +2373,7 @@ function settingsAction(act, el) {
   if (act === "eveOn") { const v = eveState(); v.on = !v.on; save(); renderEve(); toast(T(v.on ? "eveOnToast" : "eveOffToast", fmtClock(v.at)), "bell"); return renderSheet(true); }
   if (act === "ics") return downloadText("tunas-reminders.ics", buildICS(), "text/calendar");
   if (act === "share") return shareApp();
+  if (act === "shareRoutine") return shareRoutine();
   if (act === "backup") { saveBackup(); return renderSheet(true); }
   if (act === "lockBackup") return hasCrypto() ? openSheet("lock:save") : void toast(T("lockNoCrypto"), "x");
   if (act === "restore") return $("fileBackup").click();
@@ -2648,8 +2722,8 @@ const newWel = (step, switching) => ({ step: step || 1, tpls: new Set(["worker"]
   workDays: (RAW.away && weekdays(RAW.away.days)) || [...WEEKDAYS] });
 let WEL = newWel(1);
 function countHabits(r) { return (r.blocks || []).reduce((s, b) => s + (b.items || []).length, 0); }
-function openWelcome(step, switching) {
-  WEL = newWel(step, switching);
+function openWelcome(step, switching, shared) {
+  WEL = newWel(step, switching); if (shared) WEL.shared = shared;
   $("welcome").hidden = false; document.body.classList.add("locked"); renderWelcome();
 }
 function closeWelcome() { welShown = null; $("welcome").hidden = true; document.body.classList.remove("locked"); }
@@ -2687,6 +2761,7 @@ function renderWelcome() {
   } else if (WEL.step === 3) { renderWelcomeDay(el);
   } else if (WEL.step === "wo") { renderWelcomeWorkout(el);
   } else if (WEL.step === "skin") { renderWelcomeSkin(el);
+  } else if (WEL.step === "shared") { renderWelcomeShared(el);
   } else {
     const anyWo = [...WEL.tpls].some(id => Object.keys((window.TUNAS_TEMPLATES.find(t => t.id === id) || {}).routine?.workouts || {}).length);
     el.innerHTML = `<div class="w-in wide"><h2>${T("wPick")}</h2><p>${T("wPickMulti")}</p>
@@ -4164,10 +4239,13 @@ $("mascot").addEventListener("click", tapTunas);
 $("mascot").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tapTunas(); } });
 if ($("welcome").hidden) { const h = new Date().getHours(), S0 = lastS || computeAll();
   say(T("sayGreet", T("greetParts")[h < 12 && h >= 4 ? 0 : h < 19 && h >= 12 ? 1 : 2], firstName()), T("doneToday", S0.doneToday, S0.totalToday), "cheer", 3500); }
+// A brand-new player: no saved routine, no ticked days, never finished the welcome.
+function isFresh() { let has = false; try { has = !!localStorage.getItem(CFG_KEY); } catch (e) {} return !has && !Object.keys(store.days).length && !store.welcomed; }
 (function boot() {
   const q = new URLSearchParams(location.search).get("open");
-  let hasLocalConfig = false; try { hasLocalConfig = !!localStorage.getItem(CFG_KEY); } catch (e) {}
-  if (!hasLocalConfig && !Object.keys(store.days).length && !store.welcomed) { openWelcome(1); return; }
+  const shared = sharedFromHash(), fresh = isFresh();
+  if (shared) { openWelcome("shared", !fresh, shared); if (!fresh) askPersist(); return; }
+  if (fresh) { openWelcome(1); return; }
   askPersist();
   if (!q) return;
   history.replaceState(null, "", location.pathname);
@@ -4179,6 +4257,9 @@ if ($("welcome").hidden) { const h = new Date().getHours(), S0 = lastS || comput
   if (id && nodes.some(n => n.id === id)) return openSheet(id);
   if (q === "workout") toast(T("noWorkout"), "star");
 })();
+// A routine link tapped while Tunas is already open only changes the "#", so look for it then too.
+window.addEventListener("hashchange", () => { const r = sharedFromHash(); if (!r) return; if (sheetId) closeSheet();
+  const fresh = isFresh(); openWelcome("shared", !fresh, r); });
 function safeRefresh() { if (!booted) return; try { refresh(); } catch (e) { reportError("refresh", e); } }
 setInterval(() => { const a = document.activeElement; if (!(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) && sheetId !== "editor" && $("welcome").hidden) safeRefresh(); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && sheetId !== "editor") safeRefresh(); });
