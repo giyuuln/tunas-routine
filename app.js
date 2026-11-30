@@ -494,7 +494,7 @@ function ramSet(change) { change(ramState()); ramState(); if (!save()) return; l
 const RAM_SVG = `<svg viewBox="0 0 64 48"><path d="M30 6a18 18 0 1 0 18 24A15 15 0 0 1 30 6z" fill="var(--gold)" stroke="var(--gold-d)" stroke-width="3" stroke-linejoin="round"/><path d="M48 8l1.6 3.4 3.4 1.6-3.4 1.6L48 18l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="var(--gold)"/><path d="M53 24v6M50 27h6" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const beforeJoinDay = d => !!store.join && store.join.day === dkey(d);
 const beforeJoin = (n, d) => beforeJoinDay(d) && n.to != null && n.to <= store.join.at;
-function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); trailState(); goldState(); eveState(); monthState(); if (typeof asstState === "function") asstState(); }
+function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); trailState(); goldState(); eveState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
 normStore();
 function save() { return storeSet(DATA_KEY, JSON.stringify(store)); }
 let soundOn = true; try { soundOn = localStorage.getItem(SND_KEY) !== "off"; } catch (e) {}
@@ -1877,6 +1877,45 @@ function eveSettingsHTML() {
     ${v.on ? `<label class="w-time">${T("eveTime")}<input class="field" type="time" data-eve min="18:00" max="23:30" step="900" value="${pad(h)}:${pad(m)}"></label>` : ""}</div>`;
 }
 
+/* ================= App icon badge ================= */
+// Optional and off by default (Routine > Reminders). When on, the installed app's icon shows how many of today's habits
+// are left, using the browser's Badging API (navigator.setAppBadge). It's set on the phone only, needs no push server
+// and sends nothing; it updates whenever Tunas refreshes and clears once the day is done, on a rest day, or when off.
+// It gives no XP. Saved as store.badge = { on }, so backups carry it; the switch is hidden where the browser lacks the API.
+const BADGE_OK = typeof navigator !== "undefined" && "setAppBadge" in navigator && "clearAppBadge" in navigator;
+function badgeState() {
+  const v = store.badge && typeof store.badge === "object" && !Array.isArray(store.badge) ? store.badge : (store.badge = {});
+  v.on = v.on === true; Object.keys(v).forEach(k => { if (k !== "on") delete v[k]; });
+  return v;
+}
+let badgeLast = null;
+function renderAppBadge(S) {
+  if (!BADGE_OK) return;
+  const d = routineDate(), on = badgeState().on && $("welcome").hidden && !isRest(d);
+  const left = on && S && S.totalToday ? Math.max(0, S.totalToday - S.doneToday) : 0;
+  if (left === badgeLast) return; // only touch the icon when the number changes
+  badgeLast = left;
+  try { (left ? navigator.setAppBadge(left) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
+}
+function badgeSettingsHTML() {
+  if (!BADGE_OK) return "";
+  const v = badgeState(), askIOS = IOS && typeof Notification !== "undefined" && Notification.permission !== "granted";
+  const hint = [!STANDALONE ? T("icbInstall") : "", askIOS ? T("icbIOS") : ""].filter(Boolean).join(" ");
+  return `<div class="set-group">
+    <div class="sw-row inline"><div><b>${T("icbName")}</b><span>${T("icbHelp")}</span></div><button class="toggle" type="button" role="switch" aria-checked="${v.on}" data-act="badgeOn" aria-label="${T("icbName")}"><i></i></button></div>
+    ${v.on && hint ? `<p class="wo-hint">${hint}</p>` : ""}</div>`;
+}
+function toggleBadge() {
+  const v = badgeState(); v.on = !v.on; if (!save()) return;
+  badgeLast = null; renderAppBadge(lastS || computeAll());
+  toast(T(v.on ? "icbOnToast" : "icbOffToast"), "bell");
+  // iPhone and iPad only show app badges once notifications are allowed. Ask only on this tap; Tunas still sends none.
+  if (v.on && IOS && typeof Notification !== "undefined" && Notification.permission === "default" && Notification.requestPermission) {
+    try { Promise.resolve(Notification.requestPermission()).then(() => { badgeLast = null; renderAppBadge(lastS || computeAll()); }).catch(() => {}); } catch (e) {}
+  }
+  renderSheet(true);
+}
+
 /* ================= Share ================= */
 async function shareApp() {
   const url = OLD_HOME ? NEW_HOME : appURL(); // friends start on the new address; reminders keep this one until people move
@@ -2201,7 +2240,7 @@ function renderRoutinePage(keep) {
     week: { ico: "cal", t: T("yourWeek"), html: weekHTML },
     ramadan: { ico: "moon", t: T("ramTitle"), html: ramHTML },
     packs: { ico: "sprout", t: T("packsTitle"), html: packsSettingsHTML },
-    reminders: { ico: "bell", t: T("reminders"), html: () => eveSettingsHTML() + `<div class="set-group"><p class="rt-meta">${T("remCount", added, L.length)}</p><p>${T("remShort")}</p><details class="more-help"><summary>${T("remHow")}</summary><p>${T("remHelp")}</p></details>
+    reminders: { ico: "bell", t: T("reminders"), html: () => eveSettingsHTML() + badgeSettingsHTML() + `<div class="set-group"><p class="rt-meta">${T("remCount", added, L.length)}</p><p>${T("remShort")}</p><details class="more-help"><summary>${T("remHow")}</summary><p>${T("remHelp")}</p></details>
       ${L.map(remRow).join("")}
       <p class="rem-note">${T("remNote")}</p>
       <div class="row"><button class="btn ghost small" type="button" data-act="ics">${T("icsAll")}</button></div>
@@ -2371,6 +2410,7 @@ function settingsAction(act, el) {
   if (act === "clearLog") { storeDel(ERR_KEY); return renderSheet(true); }
   if (act === "exportRoutine") return download(`${slug(CFG.label || "routine")}.json`, RAW);
   if (act === "eveOn") { const v = eveState(); v.on = !v.on; save(); renderEve(); toast(T(v.on ? "eveOnToast" : "eveOffToast", fmtClock(v.at)), "bell"); return renderSheet(true); }
+  if (act === "badgeOn") return toggleBadge();
   if (act === "ics") return downloadText("tunas-reminders.ics", buildICS(), "text/calendar");
   if (act === "share") return shareApp();
   if (act === "shareRoutine") return shareRoutine();
@@ -4199,7 +4239,7 @@ function refresh(keepSheet) {
     tiles: gifts ? [] : [{ k:T("tTotal"), v:S.xp, i:"bolt", c:"--gold" }, { k:T("tNext"), v:`${S.L.span - S.L.cur}`, i:"", c:"--sky" }] });
   checkGrow(S, !!lastS); checkStreakRp(S, !!lastS);
   prevCleared = states; lastS = S;
-  checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); checkRecap(); checkWeekRecap(); coach();
+  checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
   if (!mascotTimer) contextSay();
 }
 
