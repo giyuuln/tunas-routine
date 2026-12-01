@@ -78,6 +78,8 @@ const MASCOT = `<svg viewBox="0 0 120 120">
     <g class="m-worry"><path d="M39 47q8 0 13-6M81 47q-8 0-13-6" fill="none" stroke="var(--m-ink)" stroke-width="3.5" stroke-linecap="round"/>
       <path d="M52 78q4-4 8 0t8 0" fill="none" stroke="var(--m-ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
       <path class="sweat" d="M95 46c3 5 4 8 4 10a4 4 0 0 1-8 0c0-2 1-5 4-10z" fill="var(--sky)" stroke="var(--on-info)" stroke-width="1.2"/></g>
+    <g class="m-moon"><path d="M23 13a10 10 0 1 0 9 15 8 8 0 0 1-9-15z" fill="#ffd34d"/><path d="M36 9l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#ffd34d"/></g>
+    <g class="m-spark" fill="var(--gold)">${[[11, 40], [109, 46], [104, 96]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0-7 1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8z"/></g>`).join("")}</g>
     <text class="zz" x="88" y="34" font-family="Fredoka, sans-serif" font-weight="700" font-size="16" fill="var(--sky)">z</text>
   </g>
 </svg>`;
@@ -889,7 +891,8 @@ function contextSay() {
 /* ---- Tap Tunas: facts from the user's own routine and progress ---- */
 let factIdx = 0, tapTimes = [];
 function tunasFacts() {
-  const d = routineDate(), S = lastS || computeAll(), out = [];
+  const d = routineDate(), S = lastS || computeAll(), out = [], v = tunasVibe(S);
+  if (v) out.push(T("vibeSay")[v]);
   out.push(T("factToday", S.doneToday, S.totalToday));
   if (S.streak) out.push(T("factStreak", S.streak, S.bestStreak)); else out.push(T("factNoStreak"));
   const counts = {}, keys = new Set();
@@ -3815,6 +3818,20 @@ function mascotSVG() {
   return worn ? svg.replace(/<\/g>\s*<\/svg>\s*$/, `<g class="acc">${on.svg}</g></g></svg>`) : svg;
 }
 function paintMascot() { const m = $("mascot"); if (m) m.innerHTML = mascotSVG(); }
+/* Living Tunas: the home Tunas idles to the time of day and today's progress. Looks only: no XP, nothing to tap for.
+   morning = a big stretch, night = slow sleepy breathing under a moon, over halfway = a little sway, perfect day = hops and sparkles.
+   Reduced motion keeps the moon and sparkles still. */
+function tunasVibe(S) {
+  const h = new Date().getHours();
+  if (S.totalToday && S.doneToday === S.totalToday) return "perfect";
+  if (h >= 22 || h < 5) return "night";
+  if (h < 10) return "morning";
+  return S.totalToday && S.doneToday / S.totalToday >= 0.5 ? "glow" : "";
+}
+function paintVibe(S) {
+  const m = $("mascot"); if (!m) return; const v = tunasVibe(S);
+  ["morning", "night", "glow", "perfect"].forEach(x => m.classList.toggle("v-" + x, x === v)); m.dataset.vibe = v;
+}
 const wearArt = x => `<svg viewBox="${x.box}" aria-hidden="true">${x.svg}</svg>`;
 // Outfits that just unlocked (from a chest or a level-up) get a card in that celebration, once each.
 function wearNewCards() {
@@ -4238,7 +4255,7 @@ function refresh(keepSheet) {
     extra: gifts ? `<div class="find-list">${gifts.join("")}</div><p class="lv-next-c">${esc(lvNextText(S.level))}</p>` : "",
     tiles: gifts ? [] : [{ k:T("tTotal"), v:S.xp, i:"bolt", c:"--gold" }, { k:T("tNext"), v:`${S.L.span - S.L.cur}`, i:"", c:"--sky" }] });
   checkGrow(S, !!lastS); checkStreakRp(S, !!lastS);
-  prevCleared = states; lastS = S;
+  prevCleared = states; lastS = S; paintVibe(S);
   checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
   if (!mascotTimer) contextSay();
 }

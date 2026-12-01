@@ -488,6 +488,25 @@ body.sheet-top .scrim{z-index:74} body.sheet-top .sheet{z-index:75}
 .mascot.think .mo-smile{display:none} .mascot.think .mo-hmm{display:inline}
 .bubble .tw::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:currentColor;animation:caret .6s steps(2) infinite}
 @keyframes caret{50%{opacity:0}}
+/* Living Tunas: idle moves on the home Tunas only (app.js paintVibe). Cheer and jump win while they play. */
+.mascot .m-moon,.mascot .m-spark{display:none}
+#mascot.v-night .m-moon,#mascot.v-perfect .m-spark{display:inline}
+.m-moon{animation:drift 5s ease-in-out infinite}
+.m-spark path{transform-box:fill-box;transform-origin:center;animation:twinkle 1.8s ease-in-out infinite}
+.m-spark g:nth-child(2) path{animation-delay:.6s} .m-spark g:nth-child(3) path{animation-delay:1.2s}
+#mascot.v-morning:not(.jump) .mbody{animation:mstretch 8s ease-in-out infinite}
+#mascot.v-morning:not(.cheer) .arm.l{animation:stretchl 8s ease-in-out infinite}
+#mascot.v-morning:not(.cheer) .arm.r{animation:stretchr 8s ease-in-out infinite}
+@keyframes mstretch{0%,68%,92%,100%{transform:none}76%,84%{transform:translateY(-3px) scale(.96,1.05)}}
+@keyframes stretchl{0%,68%,92%,100%{transform:none}76%,84%{transform:translate(5px,-22px) rotate(145deg)}}
+@keyframes stretchr{0%,68%,92%,100%{transform:none}76%,84%{transform:translate(-5px,-22px) rotate(-145deg)}}
+#mascot.v-night:not(.jump) .mbody{animation:bob 4.6s ease-in-out infinite}
+#mascot.v-night .pupil{animation:nblink 6s infinite}
+@keyframes nblink{0%,86%,100%{transform:scaleY(1)}90%,94%{transform:scaleY(.15)}}
+#mascot.v-glow:not(.jump) .mbody{animation:sway 3.4s ease-in-out infinite}
+@keyframes sway{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+#mascot.v-perfect:not(.jump) .mbody{animation:hop 3.2s ease-in-out infinite}
+@keyframes hop{0%,58%,92%,100%{transform:none}68%{transform:translateY(-10px) scale(.97,1.04)}78%{transform:scale(1.05,.95)}86%{transform:translateY(-3px)}}
 /* ===== Colour themes: each one tints the page, cards, lines and text, not just the buttons ===== */
 :root[data-accent="sakura"]{ --bg:#fff6f9; --card:#ffffff; --soft:#ffedf3; --line:#f6d9e5; --ink:#43283a; --muted:#7d5468; --control:#ab7b91; --green:#ff6fa8; --green-d:#e04d8b; --green-soft:#ffe4ef; --green-ink:#b81f63; --on-color:#4a0a26; --sky-d:#13709f;
   --m-body:#ffa3c8; --m-belly:#ffe3ee; --m-leaf:#47b52a; --m-leaf2:#7fd85c; --m-limb:#f27aaa; }
