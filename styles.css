@@ -719,6 +719,22 @@ body.sheet-top .scrim{z-index:74} body.sheet-top .sheet{z-index:75}
 .eve-ico{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--sky-soft);font-size:19px}
 .eve .row{display:flex;gap:8px;flex-wrap:wrap}
 .eve .btn svg{width:16px;height:16px;fill:currentColor;margin-right:6px;vertical-align:-3px}
+/* Sunday reflection: chips to tap, then Keep it */
+.refl-ico{background:var(--green-soft)}
+.refl-ico svg{width:20px;height:20px;fill:var(--green)}
+.refl-chips{display:flex;flex-wrap:wrap;gap:8px}
+.refl-chip{min-height:40px;padding:8px 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);box-shadow:0 3px 0 var(--line);color:var(--ink);font:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:transform .12s}
+.refl-chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.refl-chip[aria-pressed="true"]{border-color:var(--green);background:var(--green-soft);box-shadow:0 3px 0 var(--green);color:var(--green-ink)}
+.refl .btn[disabled]{opacity:.5;cursor:default}
+.ws-refl{color:var(--green-ink) !important}
+.yr-refl{margin-top:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.yr-refl > b{font-family:var(--display);font-weight:700;font-size:17px}
+.yr-refl > span{font-size:13px;color:var(--muted);font-weight:700}
+.yr-refl ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.yr-refl li{padding:6px 11px;border-radius:999px;background:var(--green-soft);color:var(--green-ink);font-size:13.5px;font-weight:800}
+.yr-refl li i{font-style:normal;font-weight:900}
+@media (prefers-reduced-motion:reduce){.refl-chip{transition:none}}
 
 /* History and Badges sheets */
 .sh-body > .bgrid{padding:6px 0 10px}

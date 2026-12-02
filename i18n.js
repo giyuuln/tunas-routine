@@ -516,6 +516,12 @@ window.TUNAS_I18N = {
     ramNow: (n, t) => `Today is day ${n} of ${t}.`, ramSoon: x => `Ramadan times start on ${x}.`, ramDone: x => `Ramadan ended on ${x}, so your normal times are back.`,
     ramToastOn: "Ramadan times are on. Ramadan Kareem!", ramToastOff: "Your normal times are back.",
     ramLine: (n, s, f) => `Ramadan day ${n} · Sahur ${s} · Iftar ${f}`,
+    // Sunday reflection
+    reflTitle: "What helped this week?", reflSub: "Tap any that fit. Just for you: no XP, and it stays on this phone.",
+    reflChips: { sleep: "Slept early", plan: "Planned ahead", buddy: "Had a buddy", small: "Kept it small", morning: "Early start", phone: "Phone away", move: "Moved my body", kind: "Went easy on myself" },
+    reflKeep: "Keep it", reflSkip: "Not this week", reflKept: "Kept! You'll see it in Year in Tunas.", reflSkipped: "No problem. See you next Sunday.",
+    reflSay: "Good to know what works for you!", reflWeek: t => `What helped: ${t}`,
+    reflYrTitle: "What helped you", reflYrSub: n => `From ${n} Sunday note${n === 1 ? "" : "s"}`,
   },
   ms: {
     locale: "ms-MY",
@@ -1029,5 +1035,11 @@ window.TUNAS_I18N = {
     ramNow: (n, t) => `Hari ni hari ke-${n} daripada ${t}.`, ramSoon: x => `Waktu Ramadan mula pada ${x}.`, ramDone: x => `Ramadan dah habis pada ${x}, jadi waktu biasa dah kembali.`,
     ramToastOn: "Waktu Ramadan dah dipasang. Selamat berpuasa!", ramToastOff: "Waktu biasa dah kembali.",
     ramLine: (n, s, f) => `Ramadan hari ke-${n} · Sahur ${s} · Berbuka ${f}`,
+    // Renungan hari Ahad
+    reflTitle: "Apa yang membantu minggu ni?", reflSub: "Pilih mana yang kena. Untuk diri sendiri je: tiada XP, dan kekal dalam telefon ni.",
+    reflChips: { sleep: "Tidur awal", plan: "Rancang awal", buddy: "Ada kawan sekali", small: "Buat sikit-sikit", morning: "Mula pagi-pagi", phone: "Jauhkan telefon", move: "Gerakkan badan", kind: "Tak paksa diri" },
+    reflKeep: "Simpan", reflSkip: "Bukan minggu ni", reflKept: "Dah simpan! Nanti boleh tengok dalam Setahun dengan Tunas.", reflSkipped: "Tak apa. Jumpa Ahad depan.",
+    reflSay: "Bagus, dah tahu apa yang menjadi!", reflWeek: t => `Yang membantu: ${t}`,
+    reflYrTitle: "Apa yang membantu", reflYrSub: n => `Daripada ${n} catatan hari Ahad`,
   }
 };
