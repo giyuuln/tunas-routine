@@ -356,6 +356,9 @@ const WO_WHY = ["rain", "late", "tired", "sick"];
 const TIRED_RESTS = 2;
 // Comeback bonus rules (see Comeback bonus): 2+ quiet days in a row, then tick 3 habits on the first day back.
 const BACK_GAP = 2, BACK_TICKS = 3;
+// Sunday reflection chips (see Sunday reflection): id and emoji. REFL_KEEP is about five years of Sundays.
+const REFL = [["sleep", "😴"], ["plan", "📝"], ["buddy", "🤝"], ["small", "🌱"], ["morning", "🌅"], ["phone", "📵"], ["move", "🏃"], ["kind", "💛"]];
+const REFL_KEEP = 260;
 let store = loadJSON(DATA_KEY, v => v && typeof v === "object" && v.days && typeof v.days === "object").value || { days:{}, weeks:{}, logs:{}, seen:{}, rest:{} };
 /* ================= First day ================= */
 // store.join = { day: "YYYY-MM-DD", at: minutes since midnight (past 24:00 before 4am) } is saved once, when a new player
@@ -496,7 +499,7 @@ function ramSet(change) { change(ramState()); ramState(); if (!save()) return; l
 const RAM_SVG = `<svg viewBox="0 0 64 48"><path d="M30 6a18 18 0 1 0 18 24A15 15 0 0 1 30 6z" fill="var(--gold)" stroke="var(--gold-d)" stroke-width="3" stroke-linejoin="round"/><path d="M48 8l1.6 3.4 3.4 1.6-3.4 1.6L48 18l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="var(--gold)"/><path d="M53 24v6M50 27h6" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const beforeJoinDay = d => !!store.join && store.join.day === dkey(d);
 const beforeJoin = (n, d) => beforeJoinDay(d) && n.to != null && n.to <= store.join.at;
-function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); trailState(); goldState(); eveState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
+function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); trailState(); goldState(); eveState(); reflState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
 normStore();
 function save() { return storeSet(DATA_KEY, JSON.stringify(store)); }
 let soundOn = true; try { soundOn = localStorage.getItem(SND_KEY) !== "off"; } catch (e) {}
@@ -1878,6 +1881,64 @@ function eveSettingsHTML() {
   return `<div class="set-group">
     <div class="sw-row inline"><div><b>${T("eveName")}</b><span>${T("eveHelp")}</span></div><button class="toggle" type="button" role="switch" aria-checked="${v.on}" data-act="eveOn" aria-label="${T("eveName")}"><i></i></button></div>
     ${v.on ? `<label class="w-time">${T("eveTime")}<input class="field" type="time" data-eve min="18:00" max="23:30" step="900" value="${pad(h)}:${pad(m)}"></label>` : ""}</div>`;
+}
+
+/* ================= Sunday reflection ================= */
+// On Sundays (when something was ticked that week) Today shows a small card: "What helped this week?" with a few chips.
+// The picks are kept on the phone as a keepsake: they show in Progress (that week's summary), in Monday's recap and in
+// Year in Tunas. It gives no XP or anything else, so it never rewards just tapping, and skipping is always fine.
+// Saved as store.refl = { w: { weekMonday: [chipId, ...] }, skip: weekMonday }; backups carry it like the rest of store.
+// The chips (REFL) and how many weeks are kept (REFL_KEEP) are near the top, because normStore runs while loading.
+function reflState() {
+  const v = store.refl && typeof store.refl === "object" && !Array.isArray(store.refl) ? store.refl : (store.refl = {}), day = /^\d{4}-\d\d-\d\d$/;
+  const w = v.w && typeof v.w === "object" && !Array.isArray(v.w) ? v.w : {}, ids = REFL.map(r => r[0]), out = {};
+  Object.keys(w).filter(k => day.test(k)).sort().slice(-REFL_KEEP).forEach(k => {
+    const p = Array.isArray(w[k]) ? ids.filter(id => w[k].includes(id)) : []; if (p.length) out[k] = p; });
+  v.w = out; if (typeof v.skip !== "string" || !day.test(v.skip)) delete v.skip;
+  Object.keys(v).forEach(k => { if (k !== "w" && k !== "skip") delete v[k]; });
+  return v;
+}
+const reflChip = id => { const r = REFL.find(x => x[0] === id); return r ? `${r[1]} ${T("reflChips")[id]}` : ""; };
+// "What helped: Slept early, Had a buddy" for the week starting on Monday `mon`, or "" if nothing was kept.
+const reflLine = mon => { const p = reflState().w[dkey(mon)]; return p ? T("reflWeek", esc(p.map(reflChip).join(", "))) : ""; };
+let reflPick = [], reflHTML = "";
+function reflDue(d = routineDate()) {
+  if (d.getDay() !== 0 || !$("welcome").hidden) return false;
+  const v = reflState(), wk = wkey(d); if (v.w[wk] || v.skip === wk) return false;
+  for (const c = keyToDate(wk); c <= d; c.setDate(c.getDate() + 1)) if (Object.values(store.days[dkey(c)] || {}).some(x => x === true)) return true;
+  return false;
+}
+function renderRefl() {
+  const el = $("refl"); if (!el) return;
+  if (!reflDue()) { el.hidden = true; el.innerHTML = reflHTML = ""; reflPick = []; return; }
+  const html = `<div class="eve-in"><span class="eve-ico refl-ico" aria-hidden="true">${I.sprout || ""}</span><div><b id="reflT">${T("reflTitle")}</b><span>${T("reflSub")}</span></div></div>
+    <div class="refl-chips" role="group" aria-labelledby="reflT">${REFL.map(([id]) => `<button class="refl-chip" type="button" data-refl="${id}" aria-pressed="${reflPick.includes(id)}">${reflChip(id)}</button>`).join("")}</div>
+    <div class="row"><button class="btn small" type="button" data-refl-keep ${reflPick.length ? "" : "disabled"}>${T("reflKeep")}</button><button class="btn ghost small" type="button" data-refl-skip>${T("reflSkip")}</button></div>`;
+  if (reflHTML !== html) el.innerHTML = reflHTML = html; // don't redraw (and lose focus) on the minute refresh
+  el.hidden = false;
+}
+$("refl").addEventListener("click", e => {
+  const v = reflState(), wk = wkey(routineDate()), chip = e.target.closest("[data-refl]");
+  if (chip) { const id = chip.dataset.refl; audio(); sfx("pop"); buzz(8);
+    reflPick = reflPick.includes(id) ? reflPick.filter(x => x !== id) : [...reflPick, id];
+    renderRefl(); const again = $("refl").querySelector(`[data-refl="${id}"]`); again && again.focus({ preventScroll: true }); return; }
+  const done = (msg, undo) => { reflPick = []; save(); renderRefl(); offerUndo(msg, () => { undo(); save(); sfx("undo"); renderRefl(); }); };
+  if (e.target.closest("[data-refl-keep]")) { if (!reflPick.length) return;
+    const pick = REFL.map(r => r[0]).filter(id => reflPick.includes(id)); v.w[wk] = pick; delete v.skip;
+    sfx("ding"); buzz([15, 30, 15]); say(T("reflSay"), "", "happy", 3000);
+    return done(T("reflKept"), () => { delete reflState().w[wk]; reflPick = pick; }); }
+  if (e.target.closest("[data-refl-skip]")) { v.skip = wk; sfx("pop"); done(T("reflSkipped"), () => { delete reflState().skip; }); }
+});
+// Year in Tunas: how often each chip was picked on the Sundays of year y (a week counts in the year its Sunday is in).
+function reflYear(y) {
+  const w = reflState().w, n = {}; let weeks = 0;
+  Object.keys(w).forEach(k => { const s = keyToDate(k); s.setDate(s.getDate() + 6); if (s.getFullYear() !== y) return; weeks++; w[k].forEach(id => { n[id] = (n[id] || 0) + 1; }); });
+  return { weeks, top: Object.keys(n).sort((a, b) => n[b] - n[a] || REFL.findIndex(r => r[0] === a) - REFL.findIndex(r => r[0] === b)).map(id => ({ id, n: n[id] })) };
+}
+function reflYearHTML(y) {
+  const r = reflYear(y); if (!r.weeks) return "";
+  return `<div class="card yr-refl"><b>${T("reflYrTitle")}</b><span>${T("reflYrSub", r.weeks)}</span>
+    <ul>${r.top.map(x => `<li>${reflChip(x.id)}${x.n > 1 ? ` <i>×${x.n}</i>` : ""}</li>`).join("")}</ul></div>`;
 }
 
 /* ================= App icon badge ================= */
@@ -3329,7 +3390,7 @@ function checkWeekRecap() {
   store.weekRecap = wk; save();
   const s = weekSummary(lastMonday()); if (!s.active) return;
   const earned = wchestLast() === "open";
-  queueCele({ title: T("wsTitle", firstName()), sub: [T(s.pct >= 80 ? "wsGoodSub" : "wsOkSub"), ...wsLines(s), earned ? `<b>${T("wchestEarned", goalDays(lastMonday()))}</b>` : ""].filter(Boolean).join("<br>"),
+  queueCele({ title: T("wsTitle", firstName()), sub: [T(s.pct >= 80 ? "wsGoodSub" : "wsOkSub"), ...wsLines(s), reflLine(lastMonday()), earned ? `<b>${T("wchestEarned", goalDays(lastMonday()))}</b>` : ""].filter(Boolean).join("<br>"),
     color: "green", sound: "ding", tiles: wsTiles(s), btn: earned ? T("wchestOpen") : undefined, then: earned ? openWeekChest : undefined });
 }
 // History shows any past week's summary. 1 = last week, 2 = the week before, ...
@@ -3340,7 +3401,7 @@ function renderWeekSum() {
   const range = `${mon.toLocaleDateString(locale(), f)} – ${s.end.toLocaleDateString(locale(), f)}`;
   el.innerHTML = `<div class="h-top"><button class="x" type="button" data-wsnav="1" aria-label="${T("wsPrev")}" ${wsBack >= 52 ? "disabled" : ""}>‹</button><div class="ws-h"><b>${wsBack === 1 ? T("wsLast") : T("wsAgo", wsBack)}</b><span>${range}</span></div><button class="x" type="button" data-wsnav="-1" aria-label="${T("wsNext")}" ${wsBack <= 1 ? "disabled" : ""}>›</button></div>
     ${wsBack === 1 && wchestLast() === "open" ? `<button class="btn wchest-btn" type="button" data-wchest>${I.chest}${T("wchestOpen")}</button>` : wsBack === 1 && wchestLast() === "done" ? `<p class="ws-line wc-done">${I.chest}${T("wchestDone")}</p>` : ""}
-    ${s.active ? `<div class="tiles">${wsTiles(s).map(t => `<div class="tile" style="--c:var(${t.c})"><small>${t.k}</small><b>${t.i ? I[t.i] : ""}${t.v}</b></div>`).join("")}</div>${wsLines(s).map(l => `<p class="ws-line">${l}</p>`).join("")}` : `<p class="ws-line">${T("wsEmpty")}</p>`}`;
+    ${s.active ? `<div class="tiles">${wsTiles(s).map(t => `<div class="tile" style="--c:var(${t.c})"><small>${t.k}</small><b>${t.i ? I[t.i] : ""}${t.v}</b></div>`).join("")}</div>${wsLines(s).map(l => `<p class="ws-line">${l}</p>`).join("")}` : `<p class="ws-line">${T("wsEmpty")}</p>`}${reflLine(mon) ? `<p class="ws-line ws-refl">${reflLine(mon)}</p>` : ""}`;
 }
 $("shBody").addEventListener("click", e => { const r = e.target.closest("[data-sub]"); if (r && TAB_PAGES.includes(sheetId)) { audio(); openSub(r.dataset.sub); } });
 $("shBody").addEventListener("click", e => { if (e.target.closest("[data-wchest]")) { audio(); openWeekChest(); } });
@@ -4154,7 +4215,7 @@ function yearHTML() {
   const finds = s.finds.length ? `<div class="yr-finds"><b>${T("yrFindsNew", s.finds.length)}</b><ul>${s.finds.map(x => `<li class="r${x.r}" title="${esc(findName(x.id))}"><span class="find-art">${findArt(x)}</span><span class="sr">${esc(findName(x.id))}</span></li>`).join("")}</ul></div>` : "";
   return `${nav}${hero}
     <div class="me-stats yr-stats">${yearTiles(s).map(t => `<div class="me-stat"><span class="me-n">${I[t.ico]}<b>${yearNum(t.n)}</b></span><span>${t.t}</span></div>`).join("")}</div>
-    ${lines.length ? `<ul class="card yr-lines">${lines.join("")}</ul>` : ""}${finds}
+    ${lines.length ? `<ul class="card yr-lines">${lines.join("")}</ul>` : ""}${reflYearHTML(y)}${finds}
     <div class="set-group yr-share"><p>${T("yrShareHelp")}</p><div class="row"><button class="btn small" type="button" data-act="yearShare">${I.share}${T("yrShare")}</button></div></div>`;
 }
 // The share card: 1080 × 1350, drawn with the theme's colours and fonts. The finds are the same SVG art, loaded from
@@ -4256,7 +4317,7 @@ function refresh(keepSheet) {
     tiles: gifts ? [] : [{ k:T("tTotal"), v:S.xp, i:"bolt", c:"--gold" }, { k:T("tNext"), v:`${S.L.span - S.L.cur}`, i:"", c:"--sky" }] });
   checkGrow(S, !!lastS); checkStreakRp(S, !!lastS);
   prevCleared = states; lastS = S; paintVibe(S);
-  checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
+  checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderRefl(); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
   if (!mascotTimer) contextSay();
 }
 
