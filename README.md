@@ -159,6 +159,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 When you change app files, bump `VERSION` in `sw.js` so installed phones pick up the update.
 
+Optional online save (not in the app yet): [`docs/online-save.md`](docs/online-save.md) is the maintainer's setup guide for the Supabase project, and [`supabase/schema.sql`](supabase/schema.sql) makes its table.
+
 ## Privacy
 
 Tunas has no account, no server and no tracking. Your routine, ticks, XP and workout logs are saved only in your phone's browser storage (`localStorage`), so the developer never receives or sees anyone's data. A Content-Security-Policy in `index.html` stops the app from sending data to any outside website. Use **Settings → Download backup** to keep your own copy.
