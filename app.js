@@ -26,6 +26,7 @@ const I = {
   warn:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg>',
   bell:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6v-5a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>',
   file:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 2h8l6 6v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm7 1.5V9h5.5zM8 13h8v2H8zm0 4h8v2H8z"/></svg>',
+  cloud:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 17.6 10.1 4.5 4.5 0 0 1 17.5 19z"/></svg>',
   rain:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 15a5 5 0 0 1-.6-9.96A6 6 0 0 1 17.6 6.1 4.5 4.5 0 0 1 17.5 15zM8 17l-1.5 4h2L10 17zm4 0-1.5 4h2L14 17zm4 0-1.5 4h2L18 17z"/></svg>',
   info:'<svg class="ico" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 8v7h2v-7zm0-4v2h2V6z"/></svg>',
   chest:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 9a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1H4V9zm0 3h7v2h2v-2h7v8H4v-8z"/></svg>',
@@ -2252,6 +2253,7 @@ function renderSettings(keep) {
     errlog: { ico: "warn", t: T("errLog"), html: () => `<div class="set-group"><p>${T("errLogHelp")}</p>${errLogHTML()}</div>` },
     assistant: { ico: "sprout", t: T("asName"), html: () => typeof asstSettingsHTML === "function" ? asstSettingsHTML() : "" },
     rain: { ico: "rain", t: T("wxTitle"), html: () => typeof wxSettingsHTML === "function" ? wxSettingsHTML() : "" },
+    cloud: { ico: "cloud", t: T("clTitle"), html: () => typeof cloudSettingsHTML === "function" ? cloudSettingsHTML() : "" },
     about: { ico: "info", t: T("about"), html: () => `<div class="set-group"><p>${T("aboutText")}</p><p class="ver">v${APP_VERSION}</p></div>` },
   };
   const sp = SUB[subPane];
@@ -2266,6 +2268,7 @@ function renderSettings(keep) {
     ${navList(T("setMore"), [
       navRow({ sub: "display", ico: "sun", t: T("display"), s: `${T("look_" + LOOK.style)} · ${T("look_" + LOOK.mode)} · ${T("look_" + LOOK.text)}`, c: "gold" }),
       navRow({ sub: "backup", ico: "down", t: T("backup"), s: T("lastBackup", bAge), c: "info", tag: due ? T("rowDue") : "" }),
+      ...(typeof cloudReady === "function" && cloudReady() ? [navRow({ sub: "cloud", ico: "cloud", t: T("clTitle"), s: cloudRowText(), c: "info" })] : []),
       navRow({ sub: "assistant", ico: "sprout", t: T("asName"), s: store.asstOff ? T("wxRowOff") : T("asRowOn"), c: "green" }),
       navRow({ sub: "rain", ico: "rain", t: T("wxTitle"), s: store.wxOn ? T("wxRowOn") : T("wxRowOff"), c: "info" }),
       navRow({ sub: "share", ico: "share", t: T("share"), s: T("shareRow"), c: "pink" }),

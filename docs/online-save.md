@@ -42,7 +42,7 @@ Good to know about the free plan:
 2. Check that **Email** is **enabled**. That's all an email link needs: Tunas will ask Supabase to send a one-tap sign-in link, and no password is ever set.
 3. Leave **Confirm email** on.
 
-The built-in email sender is meant for small projects and can only send **a few emails per hour**. That's fine for you and some friends. If lots of people sign in by email later, add your own email service under **Authentication → Emails → SMTP Settings**. You don't need it now.
+The built-in email sender is only for testing: it sends **a few emails per hour**, and only to email addresses of people in your Supabase organization (you). So email links will work for you, but your friends won't get them. Google sign-in works for everyone without this. Before friends use email links, add your own email service (for example the free plan of Resend or Brevo) under **Authentication → Emails → SMTP Settings**.
 
 ## 3. Set the site address and allowed return addresses
 
