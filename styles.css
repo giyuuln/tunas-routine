@@ -1664,3 +1664,9 @@ p.wo-say{display:block}
 .shr-sec b{display:block;font-size:15px}
 .shr-sec small{display:block;font-size:12px;font-weight:800;color:var(--muted)}
 .shr-sec>div>span{display:block;font-size:13px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+
+/* Safety copy (Settings > Backup) */
+.sf-box{border-color:var(--green);background:var(--green-soft)}
+.sf-box h3{display:flex;align-items:center;gap:8px;margin:0}
+.sf-box h3 svg{width:22px;height:22px;fill:var(--green-ink);flex:none}
+.sf-box p{color:var(--ink)}
