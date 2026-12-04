@@ -1680,3 +1680,9 @@ p.wo-say{display:block}
 .cl-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:800;margin:0}
 .cl-or::before,.cl-or::after{content:"";flex:1;height:2px;background:var(--line)}
 .cl-box .btn[disabled]{opacity:.6;pointer-events:none}
+
+/* Safety copy (Settings > Backup) */
+.sf-box{border-color:var(--green);background:var(--green-soft)}
+.sf-box h3{display:flex;align-items:center;gap:8px;margin:0}
+.sf-box h3 svg{width:22px;height:22px;fill:var(--green-ink);flex:none}
+.sf-box p{color:var(--ink)}
