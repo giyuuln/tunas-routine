@@ -2242,7 +2242,7 @@ function renderSettings(keep) {
       <b class="look-sub">${T("lookStyle")}</b>${segLook("style", STYLES, T("lookStyle"))}
       <b class="look-sub">${T("appearance")}</b>${segLook("mode", MODES, T("appearance"))}
       <b class="look-sub">${T("textSize")}</b>${segLook("text", TEXTS, T("textSize"))}</div>` },
-    backup: { ico: "down", t: T("backup"), html: () => `<div class="set-group"><p class="bk-last${due ? " due" : ""}">${T("lastBackup", bAge)}</p><p>${T("backupHelp")}</p><p>${T("lockHelp")}</p>
+    backup: { ico: "down", t: T("backup"), html: () => safetyHTML() + `<div class="set-group"><p class="bk-last${due ? " due" : ""}">${T("lastBackup", bAge)}</p><p>${T("backupHelp")}</p><p>${T("lockHelp")}</p>
       <div class="row"><button class="btn small" type="button" data-act="backup">${T("downloadBackup")}</button>
         <button class="btn ghost small" type="button" data-act="lockBackup">${T("downloadLocked")}</button>
         <button class="btn ghost small danger-ghost" type="button" data-act="restore">${T("restoreBackup")}</button></div>
@@ -2481,6 +2481,10 @@ function settingsAction(act, el) {
   if (act === "backup") { saveBackup(); return renderSheet(true); }
   if (act === "lockBackup") return hasCrypto() ? openSheet("lock:save") : void toast(T("lockNoCrypto"), "x");
   if (act === "restore") return $("fileBackup").click();
+  if (act === "sfBack") { const c = safetyCopy(); if (!c) return renderSheet(true); return restoreBackupText(JSON.stringify(c.backup), { why: "undo" }); }
+  if (act === "sfDrop") { settingsPane = "sfdrop"; return renderSheet(true); }
+  if (act === "sfDropNo") { settingsPane = ""; return renderSheet(true); }
+  if (act === "sfDropYes") { settingsPane = ""; storeDel(SAFE_KEY); toast(T("sfDropped"), "check"); return renderSheet(true); }
   if (act === "copyData") return copyData();
   if (act === "pasteData") return pasteData();
   if (act === "sound") { toggleSound(); return renderSheet(true); }
@@ -2505,16 +2509,43 @@ function readFile(input, cb, maxBytes) {
 }
 $("fileRoutine").addEventListener("change", e => readFile(e.target, loadRoutineText, LIMITS.routineBytes));
 // Plain backups and unlocked ones both end up here, so they get the same checks and limits.
-function restoreBackupText(text) {
+/* Safety copy: before anything replaces this phone's progress (a backup file, pasted data, a locked backup, and later
+   Save online), Tunas keeps the old progress in SAFE_KEY, so one tap in Settings > Backup puts it back. Putting it back
+   is itself a restore, so it swaps: the data it replaces becomes the new safety copy. Only one copy is kept (the latest),
+   it stays until the player removes it, and it never goes into backups. A phone with no progress yet makes no copy. */
+const SAFE_KEY = "tunas-safety";
+function safetyCopy() { try { const c = JSON.parse(storeGet(SAFE_KEY) || "null"); return c && c.backup && c.backup.app === "tunas" && c.backup.data ? c : null; } catch (e) { return null; } }
+const hasProgress = () => Object.keys(store.days || {}).length > 0;
+// true when a copy was kept (or nothing needed keeping); false when the phone had no room for it.
+function keepSafetyCopy(why) {
+  if (!hasProgress()) return true;
+  const S = lastS || computeAll();
+  const copy = { savedAt: new Date().toISOString(), why: why || "restore", level: S.L.n, days: Object.keys(store.days).length, backup: backupData() };
+  try { localStorage.setItem(SAFE_KEY, JSON.stringify(copy)); return true; } catch (e) { logError("safety", e); return false; }
+}
+function safetyHTML() {
+  const c = safetyCopy(); if (!c) return "";
+  const when = new Date(c.savedAt).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+  return `<div class="set-group sf-box"><h3>${I.shield || ""}${T("sfTitle")}</h3><p>${T("sfHas", esc(when), +c.level || 1, +c.days || 0)}</p>
+    ${settingsPane === "sfdrop" ? `<div class="confirm" role="group"><span>${T("sfDropQ")}</span><button class="btn small danger" type="button" data-act="sfDropYes">${T("sfDropBtn")}</button><button class="btn ghost small" type="button" data-act="sfDropNo">${T("keep")}</button></div>`
+      : `<div class="row"><button class="btn small" type="button" data-act="sfBack">${T("sfBack")}</button><button class="btn ghost small" type="button" data-act="sfDrop">${T("sfDropBtn")}</button></div>`}</div>`;
+}
+function restoreBackupText(text, opts) {
   if (new TextEncoder().encode(text).length > LIMITS.backupBytes) return void toast(T("errFileTooBig", LIMITS.backupBytes / 1e6), "x");
   let b; try { b = JSON.parse(text); } catch (err) { return toast(T("notBackup"), "x"); }
   if (!b || b.app !== "tunas" || !b.data || typeof b.data.days !== "object") return toast(T("notBackup"), "x");
+  // Keep the current progress first. No room for it? Ask, rather than replacing it with no way back.
+  const kept = hasProgress();
+  if (!(opts && opts.noCopy) && !keepSafetyCopy(opts && opts.why)) {
+    return void toast(T("sfNoRoom"), "x", 9000, { label: T("sfAnyway"), fn: () => restoreBackupText(text, { ...opts, noCopy: true }) }); }
   // Restore only if it can actually be saved; otherwise keep the current data untouched.
   const prevStore = store; store = b.data; normStore(); store.welcomed = true;
   if (!save()) { store = prevStore; return; }
   if (b.routine && !validateRoutine(b.routine)) { if (saveRoutine(clampText(b.routine))) renderGuide(); }
   if (!$("welcome").hidden) closeWelcome();
-  lastS = null; prevCleared = null; paintMascot(); refresh(true); toast(T("restored"), "check");
+  lastS = null; prevCleared = null; paintMascot(); refresh(true);
+  toast(kept && !(opts && opts.noCopy) ? T(opts && opts.why === "undo" ? "sfSwapped" : "sfRestored") : T("restored"), "check", kept ? 6500 : undefined);
+  if (sheetId === "settings") renderSheet(true);
 }
 // Locked files are bigger (base64), so the file limit here is higher; plain ones are held to 4 MB in restoreBackupText.
 $("fileBackup").addEventListener("change", e => readFile(e.target, text => {
