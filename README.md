@@ -44,7 +44,8 @@ A cute, gamified daily routine tracker that you can install on your phone. Tunas
 - **Works offline** and installs like a normal app
 - **Tunas assistant:** one card on Today that changes with your day: a morning plan, Now / Next / Later during the day, a Rough day? check-in that shrinks today to the must-dos that keep your streak, and an evening wrap-up with one tip for tomorrow. All rules on your phone, and it can be turned off in Settings
 - **Workout check-in:** can't train today? Tell Tunas it's raining, you're home late or you're tired, and get a plan B (indoor, 10-minute mini, or stretch and rest) that still counts. With the optional rain check on, real rain at your workout time keeps your streak safe
-- **Private:** no account, no server. Everything is saved on your phone only. The one exception is the optional rain check (off by default): on your tap it sends your rough area, rounded to about 10 km, to the free Open-Meteo weather service. Your location is never saved
+- **Private:** no account needed. Everything is saved on your phone. Two things are optional and off until you choose them: **Save online** (sign in with Google or an email link) keeps one copy of your progress online so it can come back on a new phone, and the **rain check** sends your rough area, rounded to about 10 km, to the free Open-Meteo weather service on your tap. No ads, no tracking
+- **Save online (optional):** sign in from Settings and your progress saves itself a few seconds after each change, works offline and catches up later, and comes back on a new phone. If a phone and the online save both have progress, Tunas asks which to keep, and the other is kept as a safety copy. You can delete your online data and account from the app at any time
 
 ## Install on your phone
 
@@ -159,11 +160,21 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 When you change app files, bump `VERSION` in `sw.js` so installed phones pick up the update.
 
-Optional online save (not in the app yet): [`docs/online-save.md`](docs/online-save.md) is the maintainer's setup guide for the Supabase project, and [`supabase/schema.sql`](supabase/schema.sql) makes its table.
+Optional online save: [`docs/online-save.md`](docs/online-save.md) is the maintainer's setup guide for the Supabase project, [`supabase/schema.sql`](supabase/schema.sql) makes its table, and `cloud-config.js` holds the project URL and public key. Without `cloud-config.js`, the Save online option is simply hidden.
 
 ## Privacy
 
-Tunas has no account, no server and no tracking. Your routine, ticks, XP and workout logs are saved only in your phone's browser storage (`localStorage`), so the developer never receives or sees anyone's data. A Content-Security-Policy in `index.html` stops the app from sending data to any outside website. Use **Settings → Download backup** to keep your own copy.
+Tunas needs no account and has no ads or tracking. Your routine, ticks, XP and workout logs are saved in your phone's browser storage (`localStorage`). They stay on the phone unless you turn on **Save online**. Use **Settings → Download backup** to keep your own copy.
+
+**Save online (optional, off until you sign in).** Signed in with Google or an email link, Tunas keeps:
+- your email address (and your name, if you use Google), in Supabase Auth, so you can sign in;
+- one copy of your progress, the same data as **Download backup**, in the `saves` table.
+
+Both live in the project's Supabase database in Singapore. Row Level Security means each account can only read and change its own save. It's used only to save and restore your progress. **Settings → Save online → Delete my online data and account** removes both for good, and signing out stops saving (what's on the phone stays). Sign-in tokens are kept on the phone in their own key and never go into backups.
+
+**Rain check (optional).** On your tap, your rough area (rounded to about 10 km) goes to Open-Meteo to check for rain. Nothing is saved.
+
+A Content-Security-Policy in `index.html` allows only those two outside hosts. The full policy is in [`privacy.html`](privacy.html).
 
 ## Contributing
 

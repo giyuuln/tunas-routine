@@ -286,7 +286,7 @@ function saveRoutine(r) {
   const prev = RAW;
   try { applyRoutine(r); } catch (e) { reportError("applyRoutine", e, "errSaveRoutine"); applyRoutine(prev); return false; }
   if (!storeSet(CFG_KEY, JSON.stringify(r))) { applyRoutine(prev); return false; }
-  RAW = r; RAW_IS_DEFAULT = false; return true;
+  RAW = r; RAW_IS_DEFAULT = false; if (typeof clOnSaved === "function") clOnSaved(); return true;
 }
 
 /* ================= Game rules ================= */
@@ -502,7 +502,8 @@ const beforeJoinDay = d => !!store.join && store.join.day === dkey(d);
 const beforeJoin = (n, d) => beforeJoinDay(d) && n.to != null && n.to <= store.join.at;
 function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); trailState(); goldState(); eveState(); reflState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
 normStore();
-function save() { return storeSet(DATA_KEY, JSON.stringify(store)); }
+// Save online (cloud.js) hears about every save, so a signed-in player's progress is uploaded a few seconds later.
+function save() { const ok = storeSet(DATA_KEY, JSON.stringify(store)); if (ok && typeof clOnSaved === "function") clOnSaved(); return ok; }
 let soundOn = true; try { soundOn = localStorage.getItem(SND_KEY) !== "off"; } catch (e) {}
 
 /* ================= Dates ================= */
@@ -2090,7 +2091,8 @@ function renderNudge() {
   const el = $("nudge");
   const wc = !OLD_HOME && typeof woNudgeHTML === "function" ? woNudgeHTML() : "";
   const ios = OLD_HOME || wc ? "" : iosHTML();
-  const html = OLD_HOME ? moveHTML() : wc ? wc : ios ? ios : !needsBackup() ? "" : `<div class="nd-top"><div class="nd-ico">${I.warn}</div><div><b id="nudgeT">${T("nudgeTitle")}</b><span>${T("nudgeSub", backupAge())}</span></div></div>
+  const cn = OLD_HOME || wc || ios || typeof cloudNudgeHTML !== "function" ? "" : cloudNudgeHTML(); // Save online, once (cloud.js)
+  const html = OLD_HOME ? moveHTML() : wc ? wc : ios ? ios : cn ? cn : !needsBackup() ? "" : `<div class="nd-top"><div class="nd-ico">${I.warn}</div><div><b id="nudgeT">${T("nudgeTitle")}</b><span>${T("nudgeSub", backupAge())}</span></div></div>
     <div class="row"><button class="btn small" type="button" data-nudge="save">${T("downloadBackup")}</button><button class="btn ghost small" type="button" data-nudge="later">${T("nudgeLater")}</button></div>`;
   if (!html) { el.hidden = true; el.innerHTML = nudgeHTML = ""; return; }
   if (nudgeHTML !== html) el.innerHTML = nudgeHTML = html; // don't redraw (and lose focus) on the minute refresh
@@ -2268,7 +2270,7 @@ function renderSettings(keep) {
     ${navList(T("setMore"), [
       navRow({ sub: "display", ico: "sun", t: T("display"), s: `${T("look_" + LOOK.style)} · ${T("look_" + LOOK.mode)} · ${T("look_" + LOOK.text)}`, c: "gold" }),
       navRow({ sub: "backup", ico: "down", t: T("backup"), s: T("lastBackup", bAge), c: "info", tag: due ? T("rowDue") : "" }),
-      ...(typeof cloudReady === "function" && cloudReady() ? [navRow({ sub: "cloud", ico: "cloud", t: T("clTitle"), s: cloudRowText(), c: "info" })] : []),
+      ...(typeof cloudReady === "function" && cloudReady() ? [navRow({ sub: "cloud", ico: "cloud", t: T("clTitle"), s: cloudRowText(), c: "info", tag: cloudRowTag() })] : []),
       navRow({ sub: "assistant", ico: "sprout", t: T("asName"), s: store.asstOff ? T("wxRowOff") : T("asRowOn"), c: "green" }),
       navRow({ sub: "rain", ico: "rain", t: T("wxTitle"), s: store.wxOn ? T("wxRowOn") : T("wxRowOff"), c: "info" }),
       navRow({ sub: "share", ico: "share", t: T("share"), s: T("shareRow"), c: "pink" }),
@@ -2547,8 +2549,10 @@ function restoreBackupText(text, opts) {
   if (b.routine && !validateRoutine(b.routine)) { if (saveRoutine(clampText(b.routine))) renderGuide(); }
   if (!$("welcome").hidden) closeWelcome();
   lastS = null; prevCleared = null; paintMascot(); refresh(true);
-  toast(kept && !(opts && opts.noCopy) ? T(opts && opts.why === "undo" ? "sfSwapped" : "sfRestored") : T("restored"), "check", kept ? 6500 : undefined);
+  const copied = kept && !(opts && opts.noCopy);
+  toast(opts && opts.toast ? T(opts.toast) + (copied ? " " + T("sfKeptNote") : "") : copied ? T(opts && opts.why === "undo" ? "sfSwapped" : "sfRestored") : T("restored"), "check", kept ? 6500 : undefined);
   if (sheetId === "settings") renderSheet(true);
+  return true;
 }
 // Locked files are bigger (base64), so the file limit here is higher; plain ones are held to 4 MB in restoreBackupText.
 $("fileBackup").addEventListener("change", e => readFile(e.target, text => {
