@@ -78,7 +78,7 @@ This has two halves: make a sign-in "client" in Google Cloud, then paste its ID 
 4. Open **Branding** (in the left menu of Google Auth Platform):
    - **App logo:** leave it empty. Adding a logo makes Google review the app first.
    - **Application home page:** `https://tunas.amkaz.dev/`
-   - **Authorized domains:** add `<project-ref>.supabase.co` (the part of your callback URL before `/auth`) and `amkaz.dev`.
+   - **Authorized domains:** add `<project-ref>.supabase.co` and `amkaz.dev`. Type the bare domain only: no `https://` at the front and no `/auth/v1/callback` at the end (for example `abcdefghijklmnop.supabase.co`), or Google says "Invalid domain". The full callback URL goes in step 5 instead.
    - Press **Save**.
 5. Open **Clients → Create client**:
    - **Application type:** **Web application**
