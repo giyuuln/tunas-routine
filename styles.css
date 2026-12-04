@@ -1664,3 +1664,19 @@ p.wo-say{display:block}
 .shr-sec b{display:block;font-size:15px}
 .shr-sec small{display:block;font-size:12px;font-weight:800;color:var(--muted)}
 .shr-sec>div>span{display:block;font-size:13px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+
+/* Save online (cloud.js) */
+.cl-box{align-items:stretch}
+.cl-art{display:flex;justify-content:center}.cl-art svg{width:96px;height:64px}
+.set-group .cl-label{font-weight:900;font-size:14px;color:var(--muted);margin:0}
+.set-group .cl-email{font-weight:900;font-size:18px;color:var(--ink);margin:-6px 0 0;overflow-wrap:anywhere}
+.cl-soon{background:var(--green-soft);color:var(--green-ink);border-radius:12px;padding:10px 12px;font-size:14px}
+.cl-note{font-size:13.5px;color:var(--muted)}
+.cl-note a{color:var(--green-ink);font-weight:900}
+.cl-err{color:var(--danger-ink);font-weight:800;font-size:14px;margin:0}
+.btn.cl-google{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.cl-google:active{box-shadow:0 0 0 var(--line)}
+.cl-g{width:20px;height:20px;flex:none}
+.cl-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:800;margin:0}
+.cl-or::before,.cl-or::after{content:"";flex:1;height:2px;background:var(--line)}
+.cl-box .btn[disabled]{opacity:.6;pointer-events:none}
