@@ -1670,7 +1670,13 @@ p.wo-say{display:block}
 .cl-art{display:flex;justify-content:center}.cl-art svg{width:96px;height:64px}
 .set-group .cl-label{font-weight:900;font-size:14px;color:var(--muted);margin:0}
 .set-group .cl-email{font-weight:900;font-size:18px;color:var(--ink);margin:-6px 0 0;overflow-wrap:anywhere}
-.cl-soon{background:var(--green-soft);color:var(--green-ink);border-radius:12px;padding:10px 12px;font-size:14px}
+.set-group .cl-stat{display:flex;align-items:center;gap:8px;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;background:var(--soft);color:var(--muted)}
+.set-group .cl-stat.ok{background:var(--green-soft);color:var(--green-ink)}.cl-stat svg{width:18px;height:18px;flex:none;fill:currentColor}
+.set-group .cl-stat.warn{background:var(--warn-soft);color:var(--warn-ink,var(--ink))}
+.cl-choice{border-color:var(--green)}.cl-choice h3{margin:0}
+.cl-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;font:inherit;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);cursor:pointer}
+.cl-opt:active{transform:translateY(4px);box-shadow:none}.cl-opt b{font-size:16px;font-weight:900}.cl-opt span{font-size:13.5px;color:var(--muted);font-weight:700}
+.cl-danger h3{margin:0}
 .cl-note{font-size:13.5px;color:var(--muted)}
 .cl-note a{color:var(--green-ink);font-weight:900}
 .cl-err{color:var(--danger-ink);font-weight:800;font-size:14px;margin:0}
