@@ -109,7 +109,7 @@ const fmtClock = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m /
 const fmtRange = (a, b) => { const x = fmtClock(a), y = fmtClock(b); return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)} – ${y}` : `${x} – ${y}`; };
 
 /* ================= Error handling ================= */
-const APP_VERSION = "2026.11.14";
+const APP_VERSION = "2026.12.04";
 const ERR_KEY = "tunas-errors";
 let errShownAt = 0; const notices = [];
 function logError(where, err) {
@@ -2256,7 +2256,8 @@ function renderSettings(keep) {
     assistant: { ico: "sprout", t: T("asName"), html: () => typeof asstSettingsHTML === "function" ? asstSettingsHTML() : "" },
     rain: { ico: "rain", t: T("wxTitle"), html: () => typeof wxSettingsHTML === "function" ? wxSettingsHTML() : "" },
     cloud: { ico: "cloud", t: T("clTitle"), html: () => typeof cloudSettingsHTML === "function" ? cloudSettingsHTML() : "" },
-    about: { ico: "info", t: T("about"), html: () => `<div class="set-group"><p>${T("aboutText")}</p><p class="ver">v${APP_VERSION}</p></div>` },
+    about: { ico: "info", t: T("about"), html: () => { readBuild(); return `<div class="set-group"><p>${T("aboutText")}</p><p class="ver">v${APP_VERSION} · <span id="swBuild">${esc(swBuild)}</span></p>
+      <div class="row"><button class="btn ghost small" type="button" data-act="checkUpdate"${updBusy ? " disabled" : ""}>${updBusy ? T("updChecking") : T("updCheck")}</button></div></div>`; } },
   };
   const sp = SUB[subPane];
   if (sp) { $("shHead").innerHTML = subHead(sp.ico, sp.t, T("settings")); body.innerHTML = sp.html(); }
@@ -2493,6 +2494,7 @@ function settingsAction(act, el) {
   if (act === "copyData") return copyData();
   if (act === "pasteData") return pasteData();
   if (act === "sound") { toggleSound(); return renderSheet(true); }
+  if (act === "checkUpdate") return checkUpdate();
 }
 $("sheet").addEventListener("click", e => { if (sheetId === "packs" || sheetId === "wosetup" || sheetId === "skinsetup") { const wo = e.target.closest("[data-wo]"); if (wo) { woToggle(PK.fit, wo); return renderSheet(true); }
     const sk = e.target.closest("[data-sk]"); if (sk) { skinToggle(PK.skin, sk); return renderSheet(true); }
@@ -4428,13 +4430,33 @@ if ("serviceWorker" in navigator) {
   let hadController = !!SW.controller, lastCheck = Date.now();
   SW.addEventListener("controllerchange", () => { if (hadController) showUpdate(); hadController = true; });
   window.addEventListener("load", () => SW.register("sw.js").then(reg => {
-    // Installed apps can stay open for days, so look for a new version when the app comes back to the front (at most hourly).
+    swReg = reg;
+    // Installed apps can stay open for days, so look for a new version when the app comes back to the front
+    // (at most every 10 minutes), and Settings > About has a Check for updates button.
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || Date.now() - lastCheck < 3600000) return;
+      if (document.hidden || Date.now() - lastCheck < 600000) return;
       lastCheck = Date.now(); reg.update().catch(() => {});
     });
   }).catch(() => {}));
 }
+let swReg = null, updBusy = false;
+// Settings > About: ask the server for a new version now. A new one installs in the background and the usual
+// "New version ready!" bar offers Refresh (see controllerchange above).
+async function checkUpdate() {
+  if (updBusy) return;
+  if (!swReg) return void toast(T("updNoSW"), "x", 5000);
+  if (!navigator.onLine) return void toast(T("updFail"), "x", 5000);
+  updBusy = true; renderSheet(true);
+  try {
+    await swReg.update();
+    if (swReg.installing || swReg.waiting) toast(T("updFound"), "up", 5000); else toast(T("updLatest"), "check");
+  } catch (e) { logError("update", e); toast(T("updFail"), "x", 5000); }
+  updBusy = false; if (sheetId === "settings") renderSheet(true);
+}
+// The release this phone is running: the name of the offline cache the service worker made (tunas-vNN).
+let swBuild = "";
+function readBuild() { if (!window.caches) return; caches.keys().then(k => { const v = k.filter(x => /^tunas-v\d+$/.test(x)).sort((a, b) => +b.slice(7) - +a.slice(7))[0];
+  if (v && v !== swBuild) { swBuild = v; const el = $("swBuild"); if (el) el.textContent = v; } }).catch(() => {}); }
 function showUpdate() {
   const el = $("updbar");
   el.innerHTML = `<div class="in"><div class="ui">${I.up}</div><div class="ut"><b>${T("updTitle")}</b>${T("updSub")}</div>
