@@ -6,3 +6,11 @@ personal/
 tunas-backup-*.json
 .DS_Store
 node_modules/
+
+# Android app (see docs/android.md): build it outside this repo. Never commit signing keys or builds
+*.keystore
+*.jks
+signing-key-info.txt
+*.apk
+*.aab
+twa-manifest.json
