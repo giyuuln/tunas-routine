@@ -176,10 +176,11 @@ function applyTheme(id, persist) {
 applyTheme(THEME, false);
 /* ================= Display comfort: light/dark and text size ================= */
 // Kept on this phone only (like the colour theme): appearance follows the phone unless picked here, and text can be made bigger.
-// Style: Classic is the original look; Calm (ink on paper) and Festive (Peranakan tiles) restyle every colour theme.
-const LOOK_KEY = "tunas-look", MODES = ["system", "light", "dark"], TEXTS = ["normal", "large"], STYLES = ["classic", "calm", "festive"];
+// Style: Classic is the original look; Soft (rounder, gentle shadows) and Bold (thick outlines, chunky) restyle every colour theme.
+// Calm and Festive were replaced by Soft and Bold, so a saved old style maps to its new one.
+const LOOK_KEY = "tunas-look", MODES = ["system", "light", "dark"], TEXTS = ["normal", "large"], STYLES = ["classic", "soft", "bold"], OLD_STYLES = { calm: "soft", festive: "bold" };
 let LOOK = { mode: "system", text: "normal", style: "classic" };
-try { const v = JSON.parse(localStorage.getItem(LOOK_KEY) || "{}") || {}; if (MODES.includes(v.mode)) LOOK.mode = v.mode; if (TEXTS.includes(v.text)) LOOK.text = v.text; if (STYLES.includes(v.style)) LOOK.style = v.style; } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem(LOOK_KEY) || "{}") || {}; if (MODES.includes(v.mode)) LOOK.mode = v.mode; if (TEXTS.includes(v.text)) LOOK.text = v.text; const st = OLD_STYLES[v.style] || v.style; if (STYLES.includes(st)) LOOK.style = st; } catch (e) {}
 function applyLook(persist) {
   const r = document.documentElement;
   if (LOOK.mode === "system") delete r.dataset.theme; else r.dataset.theme = LOOK.mode;
