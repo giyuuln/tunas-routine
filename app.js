@@ -176,7 +176,7 @@ function applyTheme(id, persist) {
 applyTheme(THEME, false);
 /* ================= Display comfort: light/dark and text size ================= */
 // Kept on this phone only (like the colour theme): appearance follows the phone unless picked here, and text can be made bigger.
-// Style: Classic is the original look; Soft (rounder, gentle shadows) and Bold (thick outlines, chunky) restyle every colour theme.
+// Style: Classic is the original look; Soft (rounder, gentle shadows) and Bold (bigger taps, deeper 3D edges) restyle every colour theme.
 // Calm and Festive were replaced by Soft and Bold, so a saved old style maps to its new one.
 const LOOK_KEY = "tunas-look", MODES = ["system", "light", "dark"], TEXTS = ["normal", "large"], STYLES = ["classic", "soft", "bold"], OLD_STYLES = { calm: "soft", festive: "bold" };
 let LOOK = { mode: "system", text: "normal", style: "classic" };
