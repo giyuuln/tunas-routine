@@ -121,7 +121,7 @@ async function clSignOut() {
 /* ---- Sync ---- */
 function clState() { try { return JSON.parse(storeGet(SYNC_KEY) || "null") || {}; } catch (e) { return {}; } }
 function clSetState(st) { try { localStorage.setItem(SYNC_KEY, JSON.stringify(st)); } catch (e) {} }
-function clForget() { try { localStorage.removeItem(SYNC_KEY); } catch (e) {} clearTimeout(CL_SYNC.timer); CL_SYNC.choice = null; CL_SYNC.err = ""; CL_UI.del = false; }
+function clForget() { try { localStorage.removeItem(SYNC_KEY); } catch (e) {} clearTimeout(CL_SYNC.timer); CL_SYNC.timer = 0; CL_SYNC.choice = null; CL_SYNC.err = ""; CL_UI.del = false; }
 // A short fingerprint of everything a backup holds, to tell whether the phone changed since the last sync.
 function clFp(v) { const t = JSON.stringify(v); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + ":" + t.length; }
 const clHash = () => clFp([store, RAW_IS_DEFAULT ? null : RAW]); // anything at all changed: worth uploading
@@ -139,7 +139,7 @@ function clUI() { if (sheetId === "settings") renderSheet(true); renderNudge(); 
 async function clSync(why) {
   if (!CLOUD || !clSession() || CL_SYNC.choice) return;
   if (CL_SYNC.busy) { CL_SYNC.again = true; return; }
-  clearTimeout(CL_SYNC.timer);
+  clearTimeout(CL_SYNC.timer); CL_SYNC.timer = 0; // no save waiting any more: this sync covers it
   if (!navigator.onLine) { CL_SYNC.err = "clSyncOffline"; return clUI(); }
   CL_SYNC.busy = true; CL_SYNC.lastTry = Date.now(); clUI();
   try {
@@ -181,7 +181,8 @@ function clTake(row, uid, msg) {
   CL_SYNC.choice = null;
   if (restoreBackupText(JSON.stringify(row.data), { why: "cloud", toast: msg })) clSetState({ uid, last: row.updated_at, hash: clHash(), phash: clPHash() });
 }
-function clSoon(ms) { clearTimeout(CL_SYNC.timer); CL_SYNC.timer = setTimeout(() => clSync("auto"), ms); }
+// CL_SYNC.timer is set only while a save is waiting, so going to the background syncs only when there is something to send.
+function clSoon(ms) { clearTimeout(CL_SYNC.timer); CL_SYNC.timer = setTimeout(() => { CL_SYNC.timer = 0; clSync("auto"); }, ms); }
 // Called by save() and saveRoutine() in app.js.
 function clOnSaved() { if (CLOUD && clSession() && !CL_SYNC.choice) clSoon(4000); }
 async function clKeepPhone() {
