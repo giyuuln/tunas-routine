@@ -3393,10 +3393,14 @@ function checkRecap() {
   const left = rest ? 0 : ids.length - n, alt = left ? { t: T("fixYday", left), go: () => { audio(); openSheet("day:" + yk); } } : null;
   // A streak shield covered yesterday: say so kindly, show the shield, and remind them fixing yesterday gives it back.
   const shd = !rest && pct < 80 && isShielded(y), used = shd ? Object.keys(shieldState().used).filter(k => k >= dkey(new Date(y.getTime() - 3 * 864e5)) && k <= yk).length : 0;
+  // No streak going (yesterday didn't count): say honestly how many ticks today start a new one, and show that instead
+  // of a flat "Streak 0", the same way the section celebrations do.
+  const need = S.streak ? 0 : streakNeed(d);
   queueCele({ title: shd ? T("shieldSavedTitle") : T(rest ? "recapRestTitle" : n ? "recapTitle" : "recapQuietTitle", firstName()),
-    sub: shd ? T("shieldSavedSub", S.streak, used, shieldState().held.length) : T(rest ? "recapRestSub" : pct >= 80 ? "recapGoodSub" : n ? "recapOkSub" : "recapQuietSub"),
+    sub: shd ? T("shieldSavedSub", S.streak, used, shieldState().held.length) : rest ? T("recapRestSub") : pct >= 80 && !need ? T("recapGoodSub") : T(n ? "recapOkSub" : "recapQuietSub", need),
     art: shd ? SHIELD_BIG : undefined, color: "sky", sound: "ding", alt,
-    tiles: [{ k: T("tDone"), v: `${pct}%`, i: "", c: "--green" }, { k: T("tStars"), v: stars, i: "star", c: "--gold" }, { k: T("tXP"), v: `+${xp}`, i: "bolt", c: "--gold" }, { k: T("tStreak"), v: S.streak, i: "flame", c: "--orange" }] });
+    tiles: [{ k: T("tDone"), v: `${pct}%`, i: "", c: "--green" }, { k: T("tStars"), v: stars, i: "star", c: "--gold" }, { k: T("tXP"), v: `+${xp}`, i: "bolt", c: "--gold" },
+      need ? { k: T("tToStreak"), v: need, i: "flame", c: "--orange" } : { k: T("tStreak"), v: S.streak, i: "flame", c: "--orange" }] });
 }
 
 /* ================= Weekly summary ================= */
