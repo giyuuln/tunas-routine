@@ -501,7 +501,7 @@ function ramSet(change) { change(ramState()); ramState(); if (!save()) return; l
 const RAM_SVG = `<svg viewBox="0 0 64 48"><path d="M30 6a18 18 0 1 0 18 24A15 15 0 0 1 30 6z" fill="var(--gold)" stroke="var(--gold-d)" stroke-width="3" stroke-linejoin="round"/><path d="M48 8l1.6 3.4 3.4 1.6-3.4 1.6L48 18l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="var(--gold)"/><path d="M53 24v6M50 27h6" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const beforeJoinDay = d => !!store.join && store.join.day === dkey(d);
 const beforeJoin = (n, d) => beforeJoinDay(d) && n.to != null && n.to <= store.join.at;
-function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); trailState(); goldState(); eveState(); reflState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
+function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); flamesState(); trailState(); goldState(); eveState(); reflState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
 normStore();
 // Save online (cloud.js) hears about every save, so a signed-in player's progress is uploaded a few seconds later.
 function save() { const ok = storeSet(DATA_KEY, JSON.stringify(store)); if (ok && typeof clOnSaved === "function") clOnSaved(); return ok; }
@@ -1563,7 +1563,7 @@ function medalRows() {
     .sort((a, b) => (!a.next - !b.next) || a.left - b.left || b.n - a.n);
 }
 function medalShelfHTML() {
-  const rows = medalRows(); if (!rows.length) return `<div class="note">${T("shelfEmpty")}</div>`;
+  const rows = medalRows(), fl = flamesHTML(lastS || computeAll()); if (!rows.length) return `${fl}<div class="note">${T("shelfEmpty")}</div>`;
   const cnt = [0, 0, 0, 0]; rows.forEach(r => cnt[r.t]++);
   const top = rows[0].next ? rows[0] : null, tier = t => T("mastTier")[t];
   const pod = [3, 2, 1, 0].map(t => `<div class="shelf-pod${cnt[t] ? "" : " zero"}">${medalSVG(Math.max(1, t)).replace('class="medal-ico', `class="medal-ico${t ? "" : " gh"}`)}<b>${cnt[t]}</b><span>${t ? tier(t) : T("shelfNotYet")}</span></div>`).join("");
@@ -1574,8 +1574,46 @@ function medalShelfHTML() {
     return `<button class="hs-row shelf-row${r.t ? "" : " none"}" type="button" data-habit="${esc(r.i.id)}" aria-label="${esc(r.title)}: ${r.t ? T("mastName", tier(r.t)) : T("mastNone")}, ${line}">
       ${medalSVG(Math.max(1, r.t))}<span class="hs-t"><b>${esc(r.title)}</b>${r.next ? `<span class="bar" aria-hidden="true"><i style="${fillPct(100 * r.n / r.next)}"></i></span>` : ""}<small aria-hidden="true">${line}</small></span>
       ${r.next ? `<span class="shelf-to" aria-hidden="true">${medalSVG(r.t + 1)}<b>${r.left}</b></span>` : ""}</button>`; }).join("");
-  return `<div class="card hist shelf-card"><div class="shelf-pods">${pod}</div>${next}</div>
+  return `${fl}<div class="card hist shelf-card"><div class="shelf-pods">${pod}</div>${next}</div>
     <div class="card hist hs-list">${list}</div><p class="shelf-how">${T("shelfHow")}</p>`;
+}
+/* ---- Streak milestones ----
+   A streak that reaches 7, 30, 100 or 365 days earns a flame to keep: a celebration on the day it's reached and a flame
+   on the Medal shelf with that date. Recognition only, no XP. A flame is never taken away: not when the streak ends later,
+   not when a day is unticked. Reaching the same number again in a later streak doesn't celebrate twice.
+   Saved as store.flames = { "7": "YYYY-MM-DD", ... }; backups carry it with the rest of store. Old data (no flames yet)
+   quietly gets the flames its best streak already reached, with "" for the date, so nothing pops up in a burst. */
+const FLAME_MS = [7, 30, 100, 365];
+const FLAME_C = { 7: ["#ff9600", "#c96f00"], 30: ["#ff4b4b", "#c42b2b"], 100: ["#1cb0f6", "#1180b8"], 365: ["#a560e8", "#7437b0"] };
+// Runs while saved data loads, before FLAME_MS is set, so it lists the numbers itself.
+function flamesState() {
+  const f = store.flames; if (f == null) return;
+  if (!f || typeof f !== "object" || Array.isArray(f)) { delete store.flames; return; }
+  Object.keys(f).forEach(k => { if (!["7", "30", "100", "365"].includes(k) || typeof f[k] !== "string" || (f[k] && !/^\d{4}-\d\d-\d\d$/.test(f[k]))) delete f[k]; });
+}
+const flameSVG = (m, on) => { const [c, dk] = FLAME_C[m];
+  return `<svg class="flame-ico${on ? "" : " off"}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.2 4.4 5.8 6.2 5.8 12.1a5.8 5.8 0 0 1-11.6 0c0-2.9 1.4-4.7 2.9-5.8.2 2.1 1.1 3.3 2.3 3.8C11 7.9 11.3 4.6 12 1.5z" fill="${c}" stroke="${dk}" stroke-width="1.3" stroke-linejoin="round"/>
+    <circle cx="12" cy="14.6" r="4.3" fill="#fff" opacity=".92"/><text x="12" y="${m > 99 ? 16.1 : 16.5}" text-anchor="middle" font-size="${m > 99 ? 4.1 : 5.4}" font-weight="900" font-family="system-ui,sans-serif" fill="${dk}">${m}</text></svg>`; };
+// Called on every refresh: a flame for each milestone the best streak (which includes the streak going now) has reached.
+function checkFlames(S) {
+  const seed = store.flames == null, f = (store.flames ||= {});
+  const fresh = FLAME_MS.filter(m => S.bestStreak >= m && f[m] == null);
+  if (!fresh.length) { if (seed) save(); return; }
+  const today = dkey(routineDate()); fresh.forEach(m => { f[m] = seed ? "" : today; }); save();
+  if (seed) return;
+  const m = fresh[fresh.length - 1], next = FLAME_MS.find(x => x > m);
+  queueCele({ title: T("flameTitle", m), sub: T("flameSub", m), color: "orange", sound: "level",
+    art: `<div class="mast-art flame-art">${flameSVG(m, true)}</div>`,
+    extra: `<p class="lv-next-c">${next ? T("flameNext", next) : T("flameAll")}</p>`, tiles: [] });
+}
+// Medal shelf: the four flames, lit ones with the day they were earned, the next one with how many days are left.
+function flamesHTML(S) {
+  const f = store.flames || {}, next = FLAME_MS.find(m => f[m] == null), fmt = { day: "numeric", month: "short", year: "numeric" };
+  const pods = FLAME_MS.map(m => { const on = f[m] != null, when = on && f[m] ? keyToDate(f[m]).toLocaleDateString(locale(), fmt) : "";
+    const line = on ? (when || T("flameKept")) : m === next ? T("flameToGo", Math.max(1, m - S.streak)) : T("flameLocked");
+    return `<div class="shelf-pod flame-pod${on ? "" : " zero"}" role="img" aria-label="${esc(T("flameName", m))}: ${esc(line)}">${flameSVG(m, on)}<b>${T("flameDays", m)}</b><span>${line}</span></div>`; }).join("");
+  const sub = !next ? T("flameAll") : S.streak ? T("flameNow", S.streak, next - S.streak, next) : T("flameStart", next);
+  return `<div class="card hist shelf-card flames-card"><div class="ws-h"><b>${T("flamesH")}</b></div><div class="shelf-pods">${pods}</div><p class="flames-sub">${sub}</p></div>`;
 }
 /* ---- Personal records ----
    Progress has a Personal records card: the best streak, the week with the most habits ticked (Monday to Sunday), the
@@ -4329,7 +4367,7 @@ function refresh(keepSheet) {
     const node = nodesFor(d).find(n => n.id === sheetId); if (node) { const st = nodeState(node, d), bar = $("shHead").querySelector(".bar"); if (bar) { setFill(bar.querySelector("i"), 100*st.n/st.total); bar.querySelector("b").textContent = `${st.n} / ${st.total}`; } }
   }
   const states = {}; nodesFor(d).forEach(n => states[n.id] = nodeState(n, d));
-  checkMastery(!!lastS); checkRecords(S, !!lastS);
+  checkMastery(!!lastS); checkRecords(S, !!lastS); checkFlames(S);
   const fresh = got.filter(b => !store.seen[b.id]);
   if (fresh.length) { fresh.forEach(b => store.seen[b.id] = dkey(d)); save();
     if (lastS) fresh.forEach(b => toast(T("badgeOne", badgeName(b.id)), "trophy"));
