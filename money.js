@@ -104,7 +104,12 @@ function moneyReport(k) {
   const cats = Object.keys(by).map(id => ({ id, a: by[id], p: spent ? by[id] / spent : 0 })).sort((a, b) => b.a - a.a);
   const now = new Date(), nowK = moneyKey(now), isNow = k === nowK, days = moneyDays(k), day = isNow ? now.getDate() : days;
   // Bills like rent often land early in the month, so they're counted once instead of stretched over the month.
-  const bills = by.bills || 0, proj = isNow && day >= 10 ? bills + (spent - bills) / day * days : spent;
+  // So is any one big spend (a phone, a trip, a yearly fee): it won't happen again every day, and stretching it made the
+  // month-end guess roughly double. "Big" means at least 5x a typical spend and at least a fifth of the non-bill spending.
+  const bills = by.bills || 0, rest = items.filter(x => x.c !== "bills").map(x => x.a).sort((a, b) => a - b);
+  const mid = rest.length ? rest[rest.length >> 1] : 0, restSum = spent - bills;
+  const once = rest.length >= 4 ? rest.filter(a => a >= mid * 5 && a >= restSum * 0.2).reduce((s, a) => s + a, 0) : 0;
+  const proj = isNow && day >= 10 ? bills + once + (restSum - once) / day * days : spent;
   const prev = m.m[moneyShift(k, -1)], prevSpent = prev ? (prev.x || []).reduce((s, x) => s + x.a, 0) : 0;
   return { k, inc, spent, left: inc - spent, pct: inc ? spent / inc : 0, cats, items, isNow, day, days, proj, prevSpent };
 }
@@ -115,7 +120,7 @@ function moneyTips(R) {
   if (!R.inc) tips.push(T("mnTipNoInc"));
   else if (!R.items.length) tips.push(T("mnTipFirst"));
   else if (R.spent > R.inc) tips.push(T("mnTipOver", f(R.spent - R.inc)));
-  else if (R.isNow && R.proj > R.inc * 1.1 && R.day < R.days - 2) tips.push(T("mnTipPace", f(R.proj)));
+  else if (R.isNow && R.proj > R.inc * 1.1 && R.day < R.days - 2) tips.push(T("mnTipPace", f(R.spent), f(R.proj)));
   else if (R.pct >= 0.9) tips.push(T("mnTipTight", f(R.left)));
   else if (R.isNow && R.day < R.days) tips.push(T("mnTipTrack", f(R.left), R.days - R.day));
   else tips.push(T("mnTipSave", f(R.left)));
