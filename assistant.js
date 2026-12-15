@@ -11,7 +11,7 @@
    (last 14 days) and store.asstOff. Both are in backups. */
 
 const ASST_MOODS = ["late", "tired", "rain", "busy"], ASST_CARDS = ["am", "plan", "bad", "pm"];
-const MOOD_EMO = { late: "🌙", tired: "🥱", rain: "🌧️", busy: "📚" };
+const MOOD_ICO = { late: "moon", tired: "sleep", rain: "rain", busy: "books" };
 let asstHTML = "", asstAsk = false; // asstAsk: the Rough day? question was opened by hand
 
 function asstState() {
@@ -49,13 +49,13 @@ function behind(d, S) {
 }
 
 // On the first day, a short line saying the parts of today that ended before setup don't count.
-const asJoin = d => (nodesFor(d).some(n => n.kind !== "weekly" && beforeJoin(n, d)) ? asLine("🌱", T("asJoin")) : "");
+const asJoin = d => (nodesFor(d).some(n => n.kind !== "weekly" && beforeJoin(n, d)) ? asLine("sprout", T("asJoin")) : "");
 /* ---- The four cards ---- */
-const asHead = (emo, title, sub, away) => `<div class="as-h"><span class="as-emo" aria-hidden="true">${emo}</span><div><small>${T("asName")}</small><b id="assistT">${title}</b>${sub ? `<span>${sub}</span>` : ""}</div>
+const asHead = (ico, title, sub, away) => `<div class="as-h"><span class="as-emo" aria-hidden="true">${I[ico] || ""}</span><div><small>${T("asName")}</small><b id="assistT">${title}</b>${sub ? `<span>${sub}</span>` : ""}</div>
   ${away ? `<button class="as-x" type="button" data-as="away:${away}" aria-label="${T("asHide")}">${I.x}</button>` : ""}</div>`;
 // Line icons are the app's own icons in one style, coloured by meaning (streak orange, stars gold, the rest the theme colour).
-const AS_ICO = { "📋": ["list"], "💪": ["dumb"], "⏰": ["bell"], "🔥": ["flame", "orange"], "🌱": ["sprout"], "🌟": ["star", "gold"], "🌙": ["moon"], "✅": ["check"], "➡️": ["play"], "💡": ["info"] };
-const asLine = (emo, html) => { const ic = AS_ICO[emo]; return `<li><span class="as-li${ic && ic[1] ? " " + ic[1] : ""}" aria-hidden="true">${ic ? I[ic[0]] : emo}</span><span>${html}</span></li>`; };
+const AS_TINT = { flame: "orange", star: "gold" };
+const asLine = (ico, html) => `<li><span class="as-li${AS_TINT[ico] ? " " + AS_TINT[ico] : ""}" aria-hidden="true">${I[ico] || ""}</span><span>${html}</span></li>`;
 const asGo = (node, label, cls) => `<button class="btn small${cls ? " " + cls : ""}" type="button" data-as="go:${esc(node)}">${label}</button>`;
 
 function amCard(d, S) {
@@ -64,11 +64,11 @@ function amCard(d, S) {
   const tg = pathTarget(d, mins, nodes), first = tg && tg.kind !== "weekly" ? tg : timed.find(n => !nodeState(n, d).cleared);
   const late = first && first.to != null && mins >= first.to;
   const W = WORKOUTS[d.getDay()] && CFG.showWorkouts !== false ? WORKOUTS[d.getDay()] : null;
-  const lines = [asLine("📋", T("asAmSize", S.totalToday, timed.length, S.questTotal)),
-    asLine("💪", W && woOff(d) ? T("asAmWoRest", esc(W.name)) : W ? T("asAmWo", esc(W.name), W.from != null ? fmtClock(W.from) : "") : T("asAmNoWo")),
-    first ? asLine("⏰", late ? T("asAmFirstLate", esc(first.title)) : T("asAmFirst", esc(first.title), first.from != null ? fmtClock(first.from) : "")) : "",
-    S.streak ? asLine("🔥", T("asAmStreak", S.streak)) : "", asJoin(d)].join("");
-  return asHead("☀️", T("asAmT", firstName()), "", "am") + `<ul class="as-list">${lines}</ul>
+  const lines = [asLine("list", T("asAmSize", S.totalToday, timed.length, S.questTotal)),
+    asLine("dumb", W && woOff(d) ? T("asAmWoRest", esc(W.name)) : W ? T("asAmWo", esc(W.name), W.from != null ? fmtClock(W.from) : "") : T("asAmNoWo")),
+    first ? asLine("bell", late ? T("asAmFirstLate", esc(first.title)) : T("asAmFirst", esc(first.title), first.from != null ? fmtClock(first.from) : "")) : "",
+    S.streak ? asLine("flame", T("asAmStreak", S.streak)) : "", asJoin(d)].join("");
+  return asHead("sun", T("asAmT", firstName()), "", "am") + `<ul class="as-list">${lines}</ul>
     <div class="row">${first ? asGo(first.id, T("asStart", esc(first.title))) : ""}<button class="btn ghost small" type="button" data-as="away:am">${T("asGotIt")}</button></div>`
 }
 function planCard(d, S) {
@@ -81,16 +81,16 @@ function planCard(d, S) {
   const rows = [...now.map(n => row(n, T("asNow"), "now")), ...later.slice(0, now.length ? 1 : 2).map((n, i) => row(n, i ? T("asLater") : T("asNext"), "later")), ...missed.slice(-1).map(n => row(n, T("asMissed"), "missed"))];
   if (!rows.length) return "";
   const join = asJoin(d);
-  return asHead("🧭", T("asPlanT"), T("doneToday", S.doneToday, S.totalToday), "plan") + `<ul class="as-plan">${rows.join("")}</ul>${join ? `<ul class="as-list">${join}</ul>` : ""}
+  return asHead("compass", T("asPlanT"), T("doneToday", S.doneToday, S.totalToday), "plan") + `<ul class="as-plan">${rows.join("")}</ul>${join ? `<ul class="as-list">${join}</ul>` : ""}
     <button class="linkish as-rough" type="button" data-as="ask">${T("asRoughLink")}</button>`;
 }
 function badCard(d, S) {
   const a = asstDay();
-  if (!a.mood) return asHead("🫶", T("asBadT", firstName()), T("asBadSub"), "bad") + `<div class="wo-why" role="group" aria-label="${T("asBadT", firstName())}">${ASST_MOODS.map(m =>
-    `<button type="button" class="wo-chip" data-as="mood:${m}"><span aria-hidden="true">${MOOD_EMO[m]}</span>${T("mood_" + m)}</button>`).join("")}</div>`;
+  if (!a.mood) return asHead("handheart", T("asBadT", firstName()), T("asBadSub"), "bad") + `<div class="wo-why" role="group" aria-label="${T("asBadT", firstName())}">${ASST_MOODS.map(m =>
+    `<button type="button" class="wo-chip" data-as="mood:${m}"><span class="chip-ico" aria-hidden="true">${I[MOOD_ICO[m]]}</span>${T("mood_" + m)}</button>`).join("")}</div>`;
   const m = mustDos(d), more = Math.max(0, m.list.length - 5), items = m.list.slice(0, 5).map(id => { const w = asstWhere(id, d); return w ? `<li class="as-row"><span class="as-t"><b>${keyIds(d).includes(id) ? "★ " : ""}${w.t}</b>${w.time ? `<span>${w.time}</span>` : ""}</span>
     <button class="as-open" type="button" data-as="go:${esc(w.node)}" aria-label="${T("asOpen", w.t)}"><span class="chev" aria-hidden="true"></span></button></li>` : ""; }).join("");
-  return asHead(MOOD_EMO[a.mood], T("asMustT"), m.list.length ? (m.need ? T("asMustSub", m.need) : T("asMustStar")) : T(lightSaved(d) ? "asMustLight" : "asMustNone"), "bad")
+  return asHead(MOOD_ICO[a.mood], T("asMustT"), m.list.length ? (m.need ? T("asMustSub", m.need) : T("asMustStar")) : T(lightSaved(d) ? "asMustLight" : "asMustNone"), "bad")
     + `<p class="as-say">${T("asMood_" + a.mood)}</p>${items ? `<ul class="as-plan">${items}</ul>` : ""}${more ? `<p class="as-more">${T("asMore", more)}</p>` : ""}<button class="linkish as-rough" type="button" data-as="mood:">${T("woWhyChange")}</button>`;
 }
 function pmCard(d, S) {
@@ -99,12 +99,12 @@ function pmCard(d, S) {
   const tm1 = new Date(d); tm1.setDate(tm1.getDate() + 1); const TW = WORKOUTS[tm1.getDay()] && CFG.showWorkouts !== false ? WORKOUTS[tm1.getDay()] : null;
   const firstT = nodesFor(tm1).find(n => n.from != null && n.kind === "block");
   const ws = weekSummary(keyToDate(wkey(d)), true), pct = S.totalToday ? Math.round(100 * S.doneToday / S.totalToday) : 0;
-  const lines = [asLine(pct >= 80 ? "🌟" : "📋", T("asPmDone", S.doneToday, S.totalToday, S.todayXP, S.streak)),
-    tonight.length ? asLine("🌙", T("asPmLeft", tonight.join(", "))) : asLine("✅", T("asPmNoLeft")),
-    asLine("➡️", TW ? T("asPmWo", esc(TW.name), TW.from != null ? fmtClock(TW.from) : "") : firstT ? T("asPmFirst", esc(firstT.title), fmtClock(firstT.from)) : T("asPmRest")),
-    ws.miss ? asLine("💡", T("asPmTip", esc(ws.miss.t), ws.miss.n)) : "", asJoin(d)].join("");
+  const lines = [asLine(pct >= 80 ? "star" : "list", T("asPmDone", S.doneToday, S.totalToday, S.todayXP, S.streak)),
+    tonight.length ? asLine("moon", T("asPmLeft", tonight.join(", "))) : asLine("check", T("asPmNoLeft")),
+    asLine("play", TW ? T("asPmWo", esc(TW.name), TW.from != null ? fmtClock(TW.from) : "") : firstT ? T("asPmFirst", esc(firstT.title), fmtClock(firstT.from)) : T("asPmRest")),
+    ws.miss ? asLine("info", T("asPmTip", esc(ws.miss.t), ws.miss.n)) : "", asJoin(d)].join("");
   const sec = left[0];
-  return asHead(pct >= 80 ? "🌙" : "🫶", T(pct >= 80 ? "asPmGood" : "asPmOk", firstName()), "", "pm") + `<ul class="as-list">${lines}</ul>
+  return asHead(pct >= 80 ? "moon" : "handheart", T(pct >= 80 ? "asPmGood" : "asPmOk", firstName()), "", "pm") + `<ul class="as-list">${lines}</ul>
     <div class="row">${sec ? asGo(sec.id, T("asFinish", esc(sec.title)), "ghost") : ""}<button class="btn ghost small" type="button" data-as="away:pm">${T("asNight")}</button></div>`;
 }
 

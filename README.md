@@ -187,3 +187,4 @@ Ideas, bug fixes, templates and translations are welcome. Read [CONTRIBUTING.md]
 
 [MIT](LICENSE). You're free to use, change and share Tunas, as long as you keep the license notice.
 
+Some icons (habit packs, money categories, check-in reasons and reflection chips) come from [Material Design Icons](https://pictogrammers.com/library/mdi/) by Pictogrammers, used under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They're inlined as SVG in `app.js`; nothing is downloaded.

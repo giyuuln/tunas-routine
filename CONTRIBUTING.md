@@ -38,6 +38,7 @@ Tunas promises users that **their data never leaves their phone**. Pull requests
 - **Don't break saved data.** Users' routines and progress live in `localStorage` (`tunas-config`, `tunas-data-v1`). If you change their shape, make sure old data still loads.
 - **Bump `VERSION` in `sw.js`** whenever you change app files, so installed phones get the update.
 - **Check it on a phone-sized screen** in light and dark mode.
+- **No emoji in the app.** Use the SVG icons in `I` (top of `app.js`) so pictures look the same on every phone and follow the theme colours. Need a new one? Add a small filled 24×24 path; Material Design Icons (Apache 2.0) match the style. Plain text symbols like ★ are fine.
 
 ## Pull request checklist
 

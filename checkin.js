@@ -30,9 +30,10 @@ function woPlan(why, W) {
   if (why === "sick") return [T("pbSickT"), 0, []];
   return [T("pbRainT"), 15, T("pbRainMoves")];
 }
-const WHY_EMO = { rain: "🌧️", late: "🌙", tired: "🥱", sick: "🤒" };
+const WHY_ICO = { rain: "rain", late: "moon", tired: "sleep", sick: "therm" };
+const whyIcons = () => `<span class="chip-icos" aria-hidden="true">${["rain", "late", "tired", "sick"].map(k => I[WHY_ICO[k]]).join("")}</span>`;
 const whyChips = () => `<div class="wo-why" role="group" aria-label="${T("woWhyQ")}">${WO_WHY.map(k =>
-  `<button type="button" class="wo-chip" data-wowhy="${k}"><span aria-hidden="true">${WHY_EMO[k]}</span>${T("why_" + k)}</button>`).join("")}</div>`;
+  `<button type="button" class="wo-chip" data-wowhy="${k}"><span class="chip-ico" aria-hidden="true">${I[WHY_ICO[k]]}</span>${T("why_" + k)}</button>`).join("")}</div>`;
 
 // The card at the top of the workout sheet.
 function woCheckHTML(d) {
@@ -41,7 +42,7 @@ function woCheckHTML(d) {
   const w = t.w;
   if (!w) return WO_UI.open
     ? `<div class="wo-ci"><b>${T("woWhyQ")}</b>${whyChips()}<button class="linkish" type="button" data-wo="close">${T("woNever")}</button></div>`
-    : `<button class="wo-ci-open" type="button" data-wo="open"><span aria-hidden="true">🌧️🌙🥱🤒</span><span><b>${T("woCant")}</b><small>${T("woCantSub")}</small></span><span class="chev" aria-hidden="true"></span></button>`;
+    : `<button class="wo-ci-open" type="button" data-wo="open">${whyIcons()}<span><b>${T("woCant")}</b><small>${T("woCantSub")}</small></span><span class="chev" aria-hidden="true"></span></button>`;
   if (w.rest) return `<div class="wo-ci wo-rested"><p class="wo-say ok" role="status"><b>${T("woRestedT_" + w.why)}</b> ${T("woRestedSub")}
     <button class="linkish" type="button" data-wo="reset">${T("woWhyChange")}</button></p></div>`;
   return `<div class="wo-ci">${woStatusHTML(t)}${woPlanHTML(t)}${woRestHTML(t)}</div>`;
@@ -178,14 +179,14 @@ function exPlan(why) {
 }
 const exXP = (i, d) => Math.round((keyIds(d).includes(i.id) ? XP.key : XP.item) * EX_PLANB);
 const exChips = id => `<div class="wo-why" role="group" aria-label="${T("woWhyQ")}">${WO_WHY.map(k =>
-  `<button type="button" class="wo-chip" data-hxwhy="${k}" data-hx-id="${esc(id)}"><span aria-hidden="true">${WHY_EMO[k]}</span>${T("why_" + k)}</button>`).join("")}</div>`;
+  `<button type="button" class="wo-chip" data-hxwhy="${k}" data-hx-id="${esc(id)}"><span class="chip-ico" aria-hidden="true">${I[WHY_ICO[k]]}</span>${T("why_" + k)}</button>`).join("")}</div>`;
 // Under an exercise habit that isn't ticked yet (today only): a small "Can't do it today?" that opens the reasons.
 function exCheckHTML(i, d) {
   if (dkey(d) !== dkey(routineDate())) return "";
   const id = esc(i.id), e = exOf(d, i.id), change = `<button class="linkish" type="button" data-hx="reset" data-hx-id="${id}">${T("woWhyChange")}</button>`;
   if (!e) return EX_UI.open === i.id
     ? `<div class="wo-ci ex-ci"><b>${T("woWhyQ")}</b>${exChips(i.id)}<button class="linkish" type="button" data-hx="close" data-hx-id="${id}">${T("exNever")}</button></div>`
-    : `<button class="ex-cant" type="button" data-hx="open" data-hx-id="${id}" aria-label="${esc(T("exCantA", i.t))}"><span aria-hidden="true">🌧️🌙🥱🤒</span>${T("exCant")}</button>`;
+    : `<button class="ex-cant" type="button" data-hx="open" data-hx-id="${id}" aria-label="${esc(T("exCantA", i.t))}">${whyIcons()}${T("exCant")}</button>`;
   let say;
   if (e.why !== "rain") say = `<p class="wo-say"><b>${T("say_" + e.why)}</b> ${change}</p>`;
   else if (EX_UI.busy === i.id) say = `<p class="wo-say" role="status"><span class="wo-spin" aria-hidden="true"></span>${T("wxChecking")}</p>`;

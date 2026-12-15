@@ -5,9 +5,9 @@
    Shape: store.money = { cur: "IDR", m: { "2026-11": { inc: 5000000, x: [{ id, a: 25000, c: "food", n: "Nasi padang", d: 7 }] } } } */
 
 const MONEY_CATS = [
-  { id: "food", e: "🍜", c: "--orange" }, { id: "transport", e: "🛵", c: "--sky" }, { id: "bills", e: "💡", c: "--gold" },
-  { id: "shopping", e: "🛍️", c: "--pink" }, { id: "fun", e: "🎉", c: "--epic" }, { id: "health", e: "💊", c: "--green" },
-  { id: "family", e: "🤲", c: "--info" }, { id: "other", e: "📦", c: "--control" }
+  { id: "food", i: "noodles", c: "--orange" }, { id: "transport", i: "moped", c: "--sky" }, { id: "bills", i: "bulb", c: "--gold" },
+  { id: "shopping", i: "bag", c: "--pink" }, { id: "fun", i: "party", c: "--epic" }, { id: "health", i: "pill", c: "--green" },
+  { id: "family", i: "handheart", c: "--info" }, { id: "other", i: "box", c: "--control" }
 ];
 const MONEY_MAX = 1e13, MONEY_ITEMS = 500, MONEY_NOTE = 40;
 // Shown first in the currency list. Every other currency the phone knows comes after.
@@ -150,11 +150,9 @@ function moneyCardHTML() {
    A full list people can scan and search (by name, code or country: "rupiah", "IDR", "Indonesia"), with a flag, the name in
    their language and a sample amount, so they can see straight away how money will look. Opened from the currency pill or
    the symbol box next to any amount, and offered once at the top of Money until a currency is picked. */
-const moneyFlag = c => {
-  if (c === "EUR") return "🇪🇺";
-  const r = c.slice(0, 2); if (c[0] === "X" || !moneyRegionName(r)) return "💱";
-  return String.fromCodePoint(...[...r].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
-};
+// A round badge with the currency's symbol (RM, Rp, $, €) stands in for a flag: flag emoji look different on every phone
+// and some show as empty boxes. A long symbol falls back to the code's first letters.
+const moneyFlag = c => { const s = moneySym(c); return esc(s && s.length <= 3 ? s : c.slice(0, 3)); };
 let moneyDN = {};
 function moneyDNof(type, lang) { const key = type + lang; if (!(key in moneyDN)) { try { moneyDN[key] = new Intl.DisplayNames([lang], { type }); } catch (e) { moneyDN[key] = null; } } return moneyDN[key]; }
 const moneyRegionName = (r, lang) => { const d = moneyDNof("region", lang || locale()); try { const n = d && d.of(r); return n && n !== r ? n : ""; } catch (e) { return ""; } };
@@ -205,7 +203,7 @@ function moneyCurSet(c) {
 // Big buttons for the first-use card. Two "$" side by side don't help anyone, so a symbol that repeats shows its code instead.
 function moneyQuickHTML(cur) {
   const list = moneyQuick(), syms = list.map(moneySym);
-  return list.map((c, i) => `<button type="button" class="mn-q" data-mnset="${c}" aria-pressed="${c === cur}"><span class="mn-flag" aria-hidden="true">${moneyFlag(c)}</span>
+  return list.map((c, i) => `<button type="button" class="mn-q" data-mnset="${c}" aria-pressed="${c === cur}">
     <b>${esc(syms.indexOf(syms[i]) !== syms.lastIndexOf(syms[i]) ? c : syms[i])}</b><small>${esc(moneyCurName(c))}</small></button>`).join("");
 }
 const moneyCurBtn = (cur, cls) => `<button type="button" class="${cls}" data-mn="cur" aria-label="${esc(T("mnCurChange", moneyCurName(cur)))}">`;
@@ -221,7 +219,7 @@ function renderMoney(keep) {
   $("shClose").onclick = closeSheet;
   const over = R.inc && R.left < 0;
   const sum = `<section class="card mn-sum" aria-labelledby="mnMonthT">
-      <div class="mn-in"><div class="mn-in-h"><label for="mnInc">${T("mnIn")}</label>${moneyCurBtn(cur, "mn-cur-pill")}<span aria-hidden="true">${moneyFlag(cur)}</span>${cur}<span class="mn-caret" aria-hidden="true"></span></button></div>
+      <div class="mn-in"><div class="mn-in-h"><label for="mnInc">${T("mnIn")}</label>${moneyCurBtn(cur, "mn-cur-pill")}${cur}<span class="mn-caret" aria-hidden="true"></span></button></div>
         <div class="mn-amt">${moneyCurBtn(cur, "mn-sym")}${esc(moneySym(cur))}</button>
         <input class="field" id="mnInc" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${R.inc ? esc(moneyPlain(R.inc)) : ""}" placeholder="${T("mnAmtPh")}"></div></div>
       <p class="mn-help">${T("mnInHelp")}</p>
@@ -231,7 +229,7 @@ function renderMoney(keep) {
       </div>
       ${R.inc ? `<div class="bar mn-bar${over ? " over" : R.pct >= 0.9 ? " tight" : ""}"><i style="${fillPct(100 * R.pct)}"></i><b>${T("mnPct", Math.round(R.pct * 100))}</b></div>` : `<p class="mn-help">${T("mnNoInc")}</p>`}
     </section>`;
-  const chips = MONEY_CATS.map(c => `<button type="button" class="mn-cat" data-mncat="${c.id}" aria-pressed="${MN.cat === c.id}" style="--c:var(${c.c})"><span aria-hidden="true">${c.e}</span>${esc(moneyCatName(c.id))}</button>`).join("");
+  const chips = MONEY_CATS.map(c => `<button type="button" class="mn-cat" data-mncat="${c.id}" aria-pressed="${MN.cat === c.id}" style="--c:var(${c.c})"><span aria-hidden="true">${I[c.i]}</span>${esc(moneyCatName(c.id))}</button>`).join("");
   const add = `<section class="set-group nofold mn-add"><h3>${T("mnAddT")}</h3>
       <div class="mn-amt">${moneyCurBtn(cur, "mn-sym")}${esc(moneySym(cur))}</button><label class="sr" for="mnAmt">${T("mnAmt")}</label>
         <input class="field" id="mnAmt" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${T("mnAmtPh")}"></div>
@@ -241,14 +239,14 @@ function renderMoney(keep) {
       <p class="mn-help">${T("mnShort")}</p></section>`;
   const tips = moneyTips(R).map(t => `<li>${t}</li>`).join("");
   const bars = R.cats.map(c => { const C = MONEY_CATS.find(x => x.id === c.id);
-    return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${C.e}</span><span class="mn-ct"><span class="mn-cl"><b>${esc(moneyCatName(c.id))}</b><small>${Math.round(c.p * 100)}%</small><b class="mn-ca">${f(c.a)}</b></span>
+    return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-ct"><span class="mn-cl"><b>${esc(moneyCatName(c.id))}</b><small>${Math.round(c.p * 100)}%</small><b class="mn-ca">${f(c.a)}</b></span>
       <span class="bar"><i style="${fillPct(100 * c.p)}"></i></span></span></li>`; }).join("");
   const report = `<section class="mn-report" aria-labelledby="mnRepT"><div class="me-th"><h3 id="mnRepT">${T("mnReport")}</h3><span>${esc(moneyMonthShort(k))}</span></div>
       <div class="mn-tunas"><div class="mascot mn-av happy" aria-hidden="true">${mascotSVG()}</div><div class="bubble"><b>${T("mnTunasSays")}</b><ul>${tips}</ul></div></div>
       ${bars ? `<h4>${T("mnWhere")}</h4><ul class="mn-cbars">${bars}</ul>` : ""}</section>`;
   const rows = R.items.map((x, i) => ({ x, i })).sort((a, b) => b.x.d - a.x.d || b.i - a.i).map(({ x }) => {
     const C = MONEY_CATS.find(c => c.id === x.c), t = x.n || moneyCatName(x.c), d = new Date(moneyKeyDate(k).getFullYear(), moneyKeyDate(k).getMonth(), x.d);
-    return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${C.e}</span><span class="mn-lt"><b>${esc(t)}</b><small>${esc(d.toLocaleDateString(locale(), { day: "numeric", month: "short" }))}${x.n ? ` · ${esc(moneyCatName(x.c))}` : ""}</small></span>
+    return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-lt"><b>${esc(t)}</b><small>${esc(d.toLocaleDateString(locale(), { day: "numeric", month: "short" }))}${x.n ? ` · ${esc(moneyCatName(x.c))}` : ""}</small></span>
       <b class="mn-la">${f(x.a)}</b><button class="mn-del" type="button" data-mndel="${esc(x.id)}" aria-label="${esc(T("mnDel", t))}">${I.x}</button></li>`; }).join("");
   const list = `<section class="mn-list" aria-labelledby="mnListT"><div class="me-th"><h3 id="mnListT">${T("mnSpends")}</h3><span>${R.items.length}</span></div>
       ${rows ? `<ul>${rows}</ul>` : `<p class="mn-help">${T("mnNoSpends")}</p>`}</section>`;
