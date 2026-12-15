@@ -53,7 +53,9 @@ const asJoin = d => (nodesFor(d).some(n => n.kind !== "weekly" && beforeJoin(n, 
 /* ---- The four cards ---- */
 const asHead = (emo, title, sub, away) => `<div class="as-h"><span class="as-emo" aria-hidden="true">${emo}</span><div><small>${T("asName")}</small><b id="assistT">${title}</b>${sub ? `<span>${sub}</span>` : ""}</div>
   ${away ? `<button class="as-x" type="button" data-as="away:${away}" aria-label="${T("asHide")}">${I.x}</button>` : ""}</div>`;
-const asLine = (emo, html) => `<li><span aria-hidden="true">${emo}</span><span>${html}</span></li>`;
+// Line icons are the app's own icons in one style, coloured by meaning (streak orange, stars gold, the rest the theme colour).
+const AS_ICO = { "📋": ["list"], "💪": ["dumb"], "⏰": ["bell"], "🔥": ["flame", "orange"], "🌱": ["sprout"], "🌟": ["star", "gold"], "🌙": ["moon"], "✅": ["check"], "➡️": ["play"], "💡": ["info"] };
+const asLine = (emo, html) => { const ic = AS_ICO[emo]; return `<li><span class="as-li${ic && ic[1] ? " " + ic[1] : ""}" aria-hidden="true">${ic ? I[ic[0]] : emo}</span><span>${html}</span></li>`; };
 const asGo = (node, label, cls) => `<button class="btn small${cls ? " " + cls : ""}" type="button" data-as="go:${esc(node)}">${label}</button>`;
 
 function amCard(d, S) {

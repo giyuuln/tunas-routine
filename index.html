@@ -30,7 +30,6 @@
     <button class="stat fire" id="stStreak" type="button" aria-label="Day streak"></button>
     <button class="stat xp" id="stXP" type="button" aria-label="XP today"></button>
     <button class="stat lv" id="stLv" type="button" aria-label="Level"></button>
-    <button class="stat snd" id="stSnd" type="button" aria-label="Sound"></button>
   </div>
 
   <div class="hero">
@@ -38,29 +37,30 @@
     <div class="bubble" id="bubble">Jom start!</div>
   </div>
 
-  <section class="card assist" id="assist" aria-labelledby="assistT" hidden></section>
-
   <section class="card levels" aria-labelledby="pathTitle">
-    <h2 class="lv-title" id="pathTitle">Today</h2>
+    <div class="lv-head"><h2 class="lv-title" id="pathTitle">Today</h2><button class="lv-edit" id="pathEdit" type="button" aria-label="Edit routine"></button></div>
     <p class="ram-line" id="ramLine" hidden></p>
     <div class="lv-strip" id="path"></div>
     <div class="lv-detail" id="levelDetail"></div>
   </section>
 
 
+  <section class="card assist" id="assist" aria-labelledby="assistT" hidden></section>
+
   <section class="card eve" id="eve" aria-labelledby="eveT" hidden></section>
   <section class="card eve refl" id="refl" aria-labelledby="reflT" hidden></section>
 
   <div class="card nudge" id="nudge" role="region" aria-labelledby="nudgeT" hidden></div>
+
+  <button class="card qfold row-link" id="questFold" type="button">
+    <span class="ri" aria-hidden="true" id="questIco"></span><b data-i18n="dailyQuests">Daily quests</b><span class="pips" id="questPips" aria-hidden="true"></span><small id="questCount"></small><span class="chev" aria-hidden="true"></span>
+  </button>
 
   <button class="card prog" id="progressCard" type="button">
     <span class="prog-fl" id="progStreak"></span>
     <span class="prog-lv"><span class="prog-top"><b id="lvName">Level 1</b><span id="lvBar">0 / 250 XP</span></span><span class="bar"><i id="lvFill"></i></span><span class="prog-next" id="lvNext"></span></span>
   </button>
 
-  <button class="card qfold row-link" id="questFold" type="button">
-    <span class="ri" aria-hidden="true" id="questIco"></span><b data-i18n="dailyQuests">Daily quests</b><span class="pips" id="questPips" aria-hidden="true"></span><small id="questCount"></small><span class="chev" aria-hidden="true"></span>
-  </button>
 
   <div class="foot">
     <div data-i18n="foot">Everything saves on this phone, and online only if you turn on Save online. A new day starts at 4am.</div>

@@ -1021,8 +1021,8 @@ function setStat(el, icon, value, fmt) {
 function renderTop(S) {
   $("stStreak").className = "stat fire" + (S.streak ? "" : " off"); setStat($("stStreak"), I.flame, S.streak, v => v);
   setStat($("stXP"), I.bolt, S.todayXP, v => v); setStat($("stLv"), I.shield, S.level, v => T("lv", v));
-  $("stSnd").innerHTML = soundOn ? I.sndOn : I.sndOff; $("stSnd").setAttribute("aria-label", T("sound"));
 
+  $("pathEdit").setAttribute("aria-label", T("editRoutine"));
   $("lvName").innerHTML = `${T("level", S.L.n)} · <span>${titleOf(S.L.n)}</span>`;
   setFill($("lvFill"), 100 * S.L.cur / S.L.span); $("lvBar").textContent = T("xpOf", S.L.cur, S.L.span);
   $("lvNext").innerHTML = `${I.chest}<span>${esc(lvNextText(S.L.n))}</span>`;
@@ -1072,7 +1072,9 @@ function renderQuests(S) {
   const gId = goldId(routineDate()), gIt = gId && BLOCKS.flatMap(b => b.items).find(i => i.id === gId), gOn = !!(gId && (store.days[dkey(routineDate())] || {})[gId]);
   const gd = gIt ? `<div class="quest gold${gOn ? " won" : ""}"><div class="q-ico">${I.spark}</div><div class="q-main"><div class="q-t">${T("qGold", esc(itemTitle(gIt, routineDate())))}</div><div class="q-sub">${T(gOn ? "goldGot" : "goldHow")}</div></div><span class="q-rew">${gOn ? T("done") : "x" + GOLD_X}</span></div>` : "";
   const list = $("quests"); if (!list) return;
-  list.innerHTML = bk + gd + QS.map(q => { const won = q.n >= q.of;
+  // Open quests first; finished ones move down with a check, so what's left stands out. All done = one calm line on top.
+  const order = [...QS.filter(q => q.n < q.of), ...QS.filter(q => q.n >= q.of)];
+  list.innerHTML = (renderQuests.allWon ? `<p class="q-alldone">${I.check}<span>${T("qAllDone")}</span></p>` : "") + bk + gd + order.map(q => { const won = q.n >= q.of;
     return `<div class="quest${won ? " won" : ""}"><div class="q-ico">${I[q.ico]}</div><div class="q-main"><div class="q-t">${q.t}</div><div class="bar${won ? " green" : ""}"><i style="${fillPct(100*q.n/q.of)}"></i><b>${q.n} / ${q.of}</b></div></div><span class="q-rew${!won && !q.rew ? " chest" : ""}">${won ? T("done") : q.rew ? "+" + q.rew : I.chest + T("chestTag")}</span></div>`; }).join("") + `<p class="q-fresh">${T("qFresh")}</p>`;
 }
 /* ================= Today: game-level strip ================= */
@@ -2174,6 +2176,9 @@ function moveHTML() {
       : `<button class="btn small" type="button" data-nudge="save">${T("downloadBackup")}</button>` + open("ghost ")}</div>`;
 }
 let nudgeHTML = "";
+// Today shows at most one extra card under the path besides the assistant: the evening check-in, // A nudge about keeping your data (backup, Save online, iPhone Home Screen) comes first, then the evening check-in,
+// then the Sunday reflection. The others wait their turn instead of stacking up.
+function oneExtra() { let shown = false; ["nudge", "eve", "refl"].forEach(id => { const el = $(id); if (!el) return; el.classList.toggle("wait", !el.hidden && shown); if (!el.hidden) shown = true; }); }
 function renderNudge() {
   const el = $("nudge");
   const wc = !OLD_HOME && typeof woNudgeHTML === "function" ? woNudgeHTML() : "";
@@ -2184,6 +2189,7 @@ function renderNudge() {
   if (!html) { el.hidden = true; el.innerHTML = nudgeHTML = ""; return; }
   if (nudgeHTML !== html) el.innerHTML = nudgeHTML = html; // don't redraw (and lose focus) on the minute refresh
   el.hidden = false;
+  oneExtra();
 }
 /* iPhone: in a Safari tab (or an app's built-in browser) iOS can clear a site's saved data after about a week without
    a visit, and in-app browsers may not keep it at all. Tunas on the Home Screen keeps its data. The Home Screen app has its
@@ -2717,6 +2723,7 @@ function openEditor(tab) {
   let offer = null; const saved = loadJSON(DRAFT_KEY, v => v && v.draft && Array.isArray(v.draft.blocks)).value;
   if (saved && JSON.stringify(saved.draft) !== base) offer = saved; else if (saved) storeDel(DRAFT_KEY);
   ED = { draft, base, dirty: false, ask: false, offer, tab: ["sections", "workouts", "weekly", "guide"].includes(tab) ? tab : "sections", day: routineDate().getDay(), more: new Set(), iconFor: null, confirm: null, focusTo: null };
+  ED.from = sheetId; // where to go back to: the Routine page, or Today when opened from the path card
   if (sheetId) { sheetId = "editor"; renderSheet(false); } else openSheet("editor");
   $("shBody").scrollTop = 0;
 }
@@ -2733,7 +2740,9 @@ function requestCloseEditor() {
   if (ED.dirty) { ED.ask = true; renderEditor(true); const f = document.querySelector(".ed-foot"); f && f.scrollIntoView({ block: "end" }); const k = $("edKeepBtn"); k && k.focus({ preventScroll: true }); return; }
   exitEditor(false);
 }
-function exitEditor(discard) { clearTimeout(draftTimer); if (discard) storeDel(DRAFT_KEY); ED = null; sheetId = "routine"; renderSheet(false); }
+function exitEditor(discard) { clearTimeout(draftTimer); if (discard) storeDel(DRAFT_KEY); const home = ED && ED.from == null; ED = null;
+  if (home) return closeSheet();
+  sheetId = "routine"; renderSheet(false); }
 function getPath(obj, path) { return path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj); }
 function setPath(obj, path, val) {
   const ks = path.split("."); let o = obj;
@@ -3614,9 +3623,11 @@ function openWeekChest() {
   refresh(true);
 }
 // This week's progress toward the next weekly chest, for the streak card in History.
+// On the Quests page: one big count, the 5 goal-day pips and one short line on what counts.
 function wchestRow() {
   const n = Math.min(WCHEST_GOAL, goalDays(keyToDate(wkey(routineDate())))), pips = Array.from({ length: WCHEST_GOAL }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
-  return `<div class="wchest-row">${I.chest}<span><b>${T("wchestName")}</b> ${n >= WCHEST_GOAL ? T("wchestReady") : T("wchestProgress", n, WCHEST_GOAL)}</span><span class="wc-pips" aria-hidden="true">${pips}</span></div>`;
+  return `<div class="wc-top">${I.chest}<div><b>${T("wchestCard")}</b><small>${n >= WCHEST_GOAL ? T("wchestReady") : T("wchestHelp")}</small></div><span class="wc-n" aria-label="${T("of", n, WCHEST_GOAL)}">${n}<small>/${WCHEST_GOAL}</small></span></div>
+    <span class="wc-pips big" aria-hidden="true">${pips}</span>`;
 }
 
 /* ================= Chest finds ================= */
@@ -4479,13 +4490,14 @@ function refresh(keepSheet) {
     tiles: gifts ? [] : [{ k:T("tTotal"), v:S.xp, i:"bolt", c:"--gold" }, { k:T("tNext"), v:`${S.L.span - S.L.cur}`, i:"", c:"--sky" }] });
   checkGrow(S, !!lastS); checkStreakRp(S, !!lastS);
   prevCleared = states; lastS = S; paintVibe(S);
-  checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderRefl(); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
+  checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderRefl(); oneExtra(); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
   if (!mascotTimer) contextSay();
 }
 
 /* ================= Sound toggle + reset + start ================= */
 function toggleSound() { soundOn = !soundOn; try { localStorage.setItem(SND_KEY, soundOn ? "on" : "off"); } catch (e) {} if (soundOn) { audio(); sfx("ding"); } renderTop(lastS || computeAll()); }
-$("stSnd").onclick = toggleSound;
+// Today's path card: the pencil opens the routine editor straight away (closing it comes back to Today).
+$("pathEdit").innerHTML = I.pencil; $("pathEdit").onclick = () => { audio(); openEditor(); };
 // The top-bar numbers explain themselves on tap (title tooltips never show on phones).
 // The top stats are links: the streak opens Progress, today's XP opens Quests (where XP is won), the level opens Me.
 $("stStreak").onclick = () => goTab("history");
