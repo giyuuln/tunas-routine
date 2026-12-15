@@ -229,14 +229,8 @@ function renderMoney(keep) {
       <div class="bar mn-bar${over ? " over" : R.pct >= 0.9 ? " tight" : ""}"><i style="${fillPct(100 * Math.min(1, R.pct))}"></i><b>${T("mnPct", Math.round(R.pct * 100))}</b></div>` : ""}
       ${R.inc && !MN.editInc ? `<p class="mn-inc-line"><span>${T("mnIn")}: <b>${f(R.inc)}</b></span><button class="linkish" type="button" data-mn="editInc">${T("mnEdit")}</button></p>` : incEdit}
     </section>`;
-  const chips = MONEY_CATS.map(c => `<button type="button" class="mn-cat" data-mncat="${c.id}" aria-pressed="${MN.cat === c.id}" style="--c:var(${c.c})"><span aria-hidden="true">${I[c.i]}</span>${esc(moneyCatName(c.id))}</button>`).join("");
-  const add = `<section class="set-group nofold mn-add"><h3>${T("mnAddT")}</h3>
-      <div class="mn-amt">${sym}<label class="sr" for="mnAmt">${T("mnAmt")}</label>
-        <input class="field" id="mnAmt" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${T("mnAmtPh")}"></div>
-      <div class="mn-cats" role="group" aria-label="${T("mnCat")}">${chips}</div>
-      <label class="sr" for="mnNote">${T("mnNotePh")}</label><input class="field" id="mnNote" maxlength="${MONEY_NOTE}" enterkeyhint="done" autocomplete="off" placeholder="${T("mnNotePh")}">
-      <button class="btn" type="button" data-mn="add">${T("mnAddBtn")}</button>
-      <p class="mn-help">${T("mnShort")}</p></section>`;
+  // Adding a spend lives in a quick sheet (see Add a spend sheet below); the page keeps one big button for it.
+  const add = `<button class="btn mn-add-btn" type="button" data-mn="addOpen">${I.plus}${T("mnAddT")}</button>`;
   const tips = moneyTips(R).map(t => `<li>${t}</li>`).join("");
   const bars = R.cats.map(c => { const C = MONEY_CATS.find(x => x.id === c.id);
     return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-ct"><span class="mn-cl"><b>${esc(moneyCatName(c.id))}</b><small>${Math.round(c.p * 100)}%</small><b class="mn-ca">${f(c.a)}</b></span>
@@ -272,16 +266,62 @@ function renderMoney(keep) {
   if (keep) body.scrollTop = top;
 }
 
+/* ---------- Add a spend sheet ----------
+   A small sheet over Money: the amount first with the keypad open, a 4 x 2 grid of categories (most-used first; picking
+   one keeps the amount), then one line for the day and an optional note. Amount, category, Save = 3 taps. */
+const mnSheet = () => $("mnSheet");
+function moneyCatOrder() {
+  const n = {}; Object.values(moneyState().m).forEach(mo => (mo.x || []).forEach(x => { n[x.c] = (n[x.c] || 0) + 1; }));
+  return [...MONEY_CATS].sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || MONEY_CATS.indexOf(a) - MONEY_CATS.indexOf(b));
+}
+function moneyDefaultDay(k) { const now = new Date(); return k === moneyKey(now) ? now.getDate() : moneyDays(k); }
+function moneyDayLabel(k, n) {
+  const base = moneyKeyDate(k), d = new Date(base.getFullYear(), base.getMonth(), n), now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1);
+  return d.toDateString() === now.toDateString() ? T("mnToday") : d.toDateString() === y.toDateString() ? T("mnYesterday") : d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
+}
+function moneySheetOpen() {
+  const k = MN.month, cur = moneyCur(), cats = moneyCatOrder();
+  MN.adding = { day: moneyDefaultDay(k), more: false };
+  if (!cats.some(c => c.id === MN.cat)) MN.cat = cats[0].id;
+  let el = mnSheet(); if (!el) { el = document.createElement("div"); el.id = "mnSheet"; el.className = "mn-sheet-wrap"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="mn-sheet-scrim" data-mns="close"></div>
+    <div class="mn-sheet" role="dialog" aria-modal="true" aria-labelledby="mnsT">
+      <div class="mn-sheet-h"><h3 id="mnsT">${T("mnAddT")}</h3><button class="x" type="button" data-mns="close" aria-label="${T("close")}">${I.x}</button></div>
+      <div class="mn-amt big"><span class="mn-sym" aria-hidden="true">${esc(moneySym(cur))}</span><label class="sr" for="mnAmt">${T("mnAmt")}</label>
+        <input class="field" id="mnAmt" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${T("mnAmtPh2")}"></div>
+      <div class="mn-grid" role="group" aria-label="${T("mnCat")}">${cats.map(c => `<button type="button" class="mn-tile" data-mncat="${c.id}" aria-pressed="${MN.cat === c.id}" style="--c:var(${c.c})"><span aria-hidden="true">${I[c.i]}</span><b>${esc(moneyCatName(c.id))}</b><i class="mn-tick" aria-hidden="true">${I.check}</i></button>`).join("")}</div>
+      <div class="mn-more" id="mnMore">${moneyMoreHTML(k)}</div>
+      <button class="btn mn-save" type="button" data-mns="save" disabled>${T("mnSave")}</button>
+    </div>`;
+  el.hidden = false; document.body.classList.add("mn-open");
+  requestAnimationFrame(() => { el.classList.add("show"); const f = $("mnAmt"); f && f.focus({ preventScroll: true }); });
+}
+function moneyMoreHTML(k) {
+  const A = MN.adding; if (!A) return "";
+  if (!A.more) return `<button class="linkish mn-more-b" type="button" data-mns="more">${esc(moneyDayLabel(k, A.day))} · ${T("mnAddNote")}</button>`;
+  const days = Array.from({ length: k === moneyKey(new Date()) ? new Date().getDate() : moneyDays(k) }, (_, i) => i + 1).reverse();
+  return `<label class="mn-lab" for="mnDay">${T("mnDay")}</label><select class="field" id="mnDay">${days.map(n => `<option value="${n}"${n === A.day ? " selected" : ""}>${esc(moneyDayLabel(k, n))}</option>`).join("")}</select>
+    <label class="sr" for="mnNote">${T("mnNotePh")}</label><input class="field" id="mnNote" maxlength="${MONEY_NOTE}" enterkeyhint="done" autocomplete="off" placeholder="${T("mnNotePh")}">`;
+}
+function moneySheetClose() {
+  const el = mnSheet(); if (!el || !MN.adding) return; MN.adding = null;
+  el.classList.remove("show"); document.body.classList.remove("mn-open");
+  setTimeout(() => { if (!MN.adding) { el.hidden = true; el.innerHTML = ""; } }, 220);
+  const b = $("shBody").querySelector('[data-mn="addOpen"]'); b && b.focus({ preventScroll: true });
+}
+function moneySheetSync() { const s = mnSheet() && mnSheet().querySelector(".mn-save"), f = $("mnAmt"); if (s && f) s.disabled = !f.value.trim(); }
+
 function moneyAdd() {
   const m = moneyState(), cur = moneyCur(), a = moneyParse($("mnAmt").value, cur);
   if (!(a > 0) || a > MONEY_MAX) { toast(T("mnBadAmt"), "x"); $("mnAmt").focus(); return; }
   const k = MN.month, mo = (m.m[k] ||= { x: [] }); mo.x ||= [];
   if (mo.x.length >= MONEY_ITEMS) return void toast(T("mnFull", MONEY_ITEMS), "x");
-  const now = new Date(), d = k === moneyKey(now) ? now.getDate() : moneyDays(k);
-  const x = { id: moneyId(), a, c: MN.cat, n: $("mnNote").value.trim().slice(0, MONEY_NOTE), d };
+  const dayEl = $("mnDay"), noteEl = $("mnNote");
+  const d = Math.min(moneyDays(k), Math.max(1, dayEl ? +dayEl.value || 1 : MN.adding ? MN.adding.day : moneyDefaultDay(k)));
+  const x = { id: moneyId(), a, c: MN.cat, n: noteEl ? noteEl.value.trim().slice(0, MONEY_NOTE) : "", d };
   mo.x.push(x); if (!m.cur) m.cur = cur;
   if (!save()) { mo.x.pop(); return; }
-  sfx("pop"); buzz(10); renderMoney(true);
+  moneySheetClose(); sfx("pop"); buzz(10); renderMoney(true);
   // One "Added" toast at a time: logging several spends in a row replaces it instead of stacking toasts over the page.
   if (MN.toast) { MN.toast.dataset.gone = 1; clearTimeout(MN.toast._out); MN.toast.remove(); }
   MN.toast = toast(T("mnAdded", esc(moneyFmt(a)), esc(moneyCatName(x.c))), "check");
@@ -306,13 +346,11 @@ $("shBody").addEventListener("click", e => {
   if (e.target.closest("[data-mnopen]")) { audio(); return openSheet("money"); }
   if (sheetId !== "money") return;
   const pick = e.target.closest("[data-mncur],[data-mnset]"); if (pick) return moneyCurSet(pick.dataset.mncur || pick.dataset.mnset);
-  const c = e.target.closest("[data-mncat]");
-  if (c) { MN.cat = c.dataset.mncat; buzz(8); $("shBody").querySelectorAll("[data-mncat]").forEach(b => b.setAttribute("aria-pressed", b === c)); return; }
   const del = e.target.closest("[data-mndel]"); if (del) return moneyDelete(del.dataset.mndel);
   const mo = e.target.closest("[data-mnmonth]"); if (mo) { MN.month = mo.dataset.mnmonth; renderMoney(false); $("shBody").scrollTop = 0; return; }
   const b = e.target.closest("[data-mn]"); if (!b) return;
   const a = b.dataset.mn;
-  if (a === "add") return moneyAdd();
+  if (a === "addOpen") { audio(); sfx("pop"); return moneySheetOpen(); }
   if (a === "editInc") { MN.editInc = true; renderMoney(true); const f = $("mnInc"); if (f) { f.focus(); f.select(); } return; }
   if (a === "cur") { MN.top = $("shBody").scrollTop; MN.picking = true; audio(); sfx("pop"); renderMoneyCur(); const q = $("mnCurQ"); if (q && matchMedia("(pointer:fine)").matches) q.focus({ preventScroll: true }); return; }
   if (a === "curBack") return moneyCurClose();
@@ -328,8 +366,25 @@ $("shBody").addEventListener("change", e => {
   if (e.target.id === "mnInc") return moneySetInc(e.target.value);
 });
 $("shBody").addEventListener("input", e => { if (sheetId === "money" && e.target.id === "mnCurQ") moneyCurFilter(e.target.value); });
+// The add sheet sits outside the page (on body), so it has its own listeners.
+document.addEventListener("click", e => {
+  const el = mnSheet(); if (!el || !MN.adding || !el.contains(e.target)) return;
+  const c = e.target.closest("[data-mncat]");
+  if (c) { MN.cat = c.dataset.mncat; buzz(8); el.querySelectorAll("[data-mncat]").forEach(b => b.setAttribute("aria-pressed", b === c)); const f = $("mnAmt"); if (f && !f.value) f.focus({ preventScroll: true }); return; }
+  const b = e.target.closest("[data-mns]"); if (!b) return;
+  const a = b.dataset.mns;
+  if (a === "close") return moneySheetClose();
+  if (a === "save") return moneyAdd();
+  if (a === "more") { MN.adding.more = true; $("mnMore").innerHTML = moneyMoreHTML(MN.month); const n = $("mnNote"); n && n.focus({ preventScroll: true }); }
+});
+document.addEventListener("input", e => { if (MN.adding && e.target.id === "mnAmt") moneySheetSync(); });
+document.addEventListener("change", e => { if (MN.adding && e.target.id === "mnDay") MN.adding.day = +e.target.value || MN.adding.day; });
+document.addEventListener("keydown", e => {
+  if (!MN.adding) return;
+  if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); return moneySheetClose(); }
+  if (e.key === "Enter" && (e.target.id === "mnAmt" || e.target.id === "mnNote")) { e.preventDefault(); if ($("mnAmt").value.trim()) moneyAdd(); }
+}, true);
 $("shBody").addEventListener("keydown", e => {
   if (sheetId !== "money" || e.key !== "Enter") return;
-  if (e.target.id === "mnAmt" || e.target.id === "mnNote") { e.preventDefault(); moneyAdd(); setTimeout(() => { const f = $("mnAmt"); f && f.focus({ preventScroll: true }); }, 0); }
-  else if (e.target.id === "mnInc") { e.preventDefault(); e.target.blur(); }
+  if (e.target.id === "mnInc") { e.preventDefault(); e.target.blur(); }
 });
