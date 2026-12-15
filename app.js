@@ -12,6 +12,7 @@ const I = {
   walk:'<svg class="ico" viewBox="0 0 24 24"><circle cx="13.5" cy="4" r="2.2"/><path d="M10.6 7.4 7 9.2V13h2v-2.5l1.6-.8-1.9 9.8 2 .4 1.2-5.6 2.1 2V22h2v-5.5l-2.4-2.3.7-3.4c1 1.3 2.5 2.2 4.2 2.2v-2c-1.4 0-2.6-.8-3.2-2l-.9-1.7a2.3 2.3 0 0 0-2.8-1.1z"/></svg>',
   dumb:'<svg class="ico" viewBox="0 0 24 24"><path d="M2 10h2V8h2v8H4v-2H2zM18 8h2v2h2v4h-2v2h-2zM7 6h3v12H7zM14 6h3v12h-3zM10 11h4v2h-4z"/></svg>',
   focus:'<svg class="ico" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1 2v8h14V6zM1 18h22l-1.5 2h-19z"/></svg>',
+  feather:'<svg class="ico" viewBox="0 0 24 24"><path d="M20.5 3C12 3.4 5.6 9.3 6 17.2l1.6 1.6c7.6.2 13.2-6.5 12.9-15.8zM4.3 21.2l-1.4-1.4 7.6-7.6 1.4 1.4z"/></svg>',
   moon:'<svg class="ico" viewBox="0 0 24 24"><path d="M20.5 15A8.5 8.5 0 0 1 9 3.5a8.5 8.5 0 1 0 11.5 11.5z"/><circle cx="17" cy="5" r="1.2"/><circle cx="20" cy="9" r=".9"/></svg>',
   cal:'<svg class="ico" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4h2V2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 6v9h14v-9zm2 2h4v4H7z"/></svg>',
   book:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 3h7a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4zM20 3h-5a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h5z"/></svg>',
@@ -501,7 +502,7 @@ function ramSet(change) { change(ramState()); ramState(); if (!save()) return; l
 const RAM_SVG = `<svg viewBox="0 0 64 48"><path d="M30 6a18 18 0 1 0 18 24A15 15 0 0 1 30 6z" fill="var(--gold)" stroke="var(--gold-d)" stroke-width="3" stroke-linejoin="round"/><path d="M48 8l1.6 3.4 3.4 1.6-3.4 1.6L48 18l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="var(--gold)"/><path d="M53 24v6M50 27h6" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const beforeJoinDay = d => !!store.join && store.join.day === dkey(d);
 const beforeJoin = (n, d) => beforeJoinDay(d) && n.to != null && n.to <= store.join.at;
-function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); flamesState(); trailState(); goldState(); eveState(); reflState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
+function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); flamesState(); trailState(); goldState(); eveState(); reflState(); lightState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
 normStore();
 // Save online (cloud.js) hears about every save, so a signed-in player's progress is uploaded a few seconds later.
 function save() { const ok = storeSet(DATA_KEY, JSON.stringify(store)); if (ok && typeof clOnSaved === "function") clOnSaved(); return ok; }
@@ -606,16 +607,36 @@ function ratio(d) { const done = store.days[dkey(d)] || {}, ids = ratioIds(d); r
 const REST_PER_MONTH = 2;
 const isRest = d => !!store.rest[dkey(d)];
 // A day counts for the streak at 80% done, as a rest day, or when a streak shield covered it (see Streak shields).
-const dayDone = d => isRest(d) || ratio(d) >= 0.8;
+const dayDone = d => isRest(d) || ratio(d) >= 0.8 || lightDone(d);
 const isShielded = d => !!((store.shield || {}).used || {})[dkey(d)];
 const dayOK = d => dayDone(d) || isShielded(d);
 // Ticks still needed today for it to count toward the streak (0 once it counts), worked out the same way as ratio().
 let begunSaid = "";
 function streakNeed(d) { if (dayOK(d)) return 0; const done = store.days[dkey(d)] || {}, ids = ratioIds(d);
-  return Math.max(1, Math.ceil(0.8 * ids.length - 1e-9) - ids.filter(id => done[id]).length); }
+  const n = Math.max(1, Math.ceil(0.8 * ids.length - 1e-9) - ids.filter(id => done[id]).length);
+  // On a light day the ★ habits alone are enough, so the smaller of the two is what's really left.
+  return isLight(d) ? Math.max(1, Math.min(n, keyIds(d).filter(id => !done[id]).length)) : n; }
 // A day a shield covered before it came back (see Streak shields): counts for the best streak only.
 const isKept = d => !!((store.shield || {}).kept || {})[dkey(d)];
 function restsInMonth(d) { const p = dkey(d).slice(0, 7); return Object.keys(store.rest).filter(k => store.rest[k] && k.startsWith(p)).length; }
+
+/* ================= Light days ================= */
+// Once a week (Monday to Sunday) the player can mark a busy day as light: that day only the ★ habits count for the
+// streak (all of them ticked), instead of 80% of the list. Kinder than a rest day, because the day still asks for the
+// habits that matter most. XP, stars, quests and medals work exactly as on any other day; only the streak rule changes.
+// Saved as store.light = { "YYYY-MM-DD": true }; backups carry it with the rest of store. Old data has none.
+const LIGHT_PER_WEEK = 1;
+function lightState() {
+  const l = store.light; if (l == null) return;
+  if (!l || typeof l !== "object" || Array.isArray(l)) { delete store.light; return; }
+  Object.keys(l).forEach(k => { if (!/^\d{4}-\d\d-\d\d$/.test(k) || l[k] !== true) delete l[k]; });
+}
+// A rest day wins over a light day, so a day is never both.
+const isLight = d => !!(store.light || {})[dkey(d)] && !isRest(d);
+function lightDone(d) { if (!isLight(d)) return false; const keys = keyIds(d), done = store.days[dkey(d)] || {}; return keys.length > 0 && keys.every(id => done[id]); }
+// Light days that count (★ all ticked) but wouldn't have at 80%: these get the light look in the week strip and history.
+const lightSaved = d => lightDone(d) && ratio(d) < 0.8;
+function lightsInWeek(d) { const w = wkey(d); return Object.keys(store.light || {}).filter(k => store.light[k] && !store.rest[k] && wkey(keyToDate(k)) === w).length; }
 
 /* ================= Day plans ================= */
 // A past day is judged by the habits it had that day, not by today's routine. Adding habits, removing a pack or starting
@@ -864,8 +885,8 @@ function contextSay() {
     return say2(T("sayLateDone"), "sleepy");
   }
   // 3. Streak at risk in the evening
-  if (h >= 21 && S.streak > 0 && S.totalToday && S.doneToday / S.totalToday < 0.8 && !isRest(d)) {
-    const need = Math.ceil(0.8 * S.totalToday) - S.doneToday; return say2(T("sayStreakRisk", need, S.streak), "worry");
+  if (h >= 21 && S.streak > 0 && S.totalToday && !dayOK(d)) {
+    const need = streakNeed(d); return say2(T("sayStreakRisk", need, S.streak), "worry");
   }
   // 4. The section happening right now
   if (now) {
@@ -982,6 +1003,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ft
 
 /* ================= Rendering: main page ================= */
 let lastS = null;
+// The stats from the refresh running right now, so a sheet redrawn during it (the streak card after a rest or light day)
+// shows the new numbers rather than lastS, which is only updated at the end of refresh.
+let nowS = null;
 // Top-bar numbers roll up to their new value and bump, so every tick visibly pays out.
 let xpFlying = 0;
 function setStat(el, icon, value, fmt) {
@@ -1141,7 +1165,23 @@ $("levelDetail").addEventListener("click", e => { const b = e.target.closest("[d
 function restRow(d) {
   const left = REST_PER_MONTH - restsInMonth(d), on = isRest(d), key = dkey(d);
   if (on) return `<div class="rest-row"><span>${T("restOn")}</span><button class="btn ghost small" type="button" data-restday="${key}" data-v="0">${T("undo")}</button></div>`;
-  return `<div class="rest-row"><span>${T("restOff", left)}</span>${left > 0 ? `<button class="btn ghost small" type="button" data-restday="${key}" data-v="1">${T("restBtn")}</button>` : ""}</div>`;
+  return lightRow(d) + `<div class="rest-row"><span>${T("restOff", left)}</span>${left > 0 ? `<button class="btn ghost small" type="button" data-restday="${key}" data-v="1">${T("restBtn")}</button>` : ""}</div>`;
+}
+// The light day offer sits above the rest day one: try the lighter option first. Hidden when the day has no ★ habits,
+// since a light day would then have nothing to count.
+function lightRow(d) {
+  const key = dkey(d), keys = keyIds(d); if (!keys.length && !isLight(d)) return "";
+  if (isLight(d)) { const done = store.days[key] || {}, left = keys.filter(id => !done[id]).length;
+    return `<div class="rest-row light-row"><span>${lightDone(d) ? T("lightDoneTxt") : T("lightOn", left)}</span><button class="btn ghost small" type="button" data-lightday="${key}" data-v="0">${T("undo")}</button></div>`; }
+  const left = LIGHT_PER_WEEK - lightsInWeek(d);
+  return `<div class="rest-row light-row"><span>${T(left > 0 ? "lightOff" : "lightUsedTxt")}</span>${left > 0 ? `<button class="btn ghost small" type="button" data-lightday="${key}" data-v="1">${T("lightBtn")}</button>` : ""}</div>`;
+}
+function setLight(key, v) {
+  const d = keyToDate(key), l = (store.light ||= {});
+  if (v && !l[key] && lightsInWeek(d) >= LIGHT_PER_WEEK) { toast(T("lightUsed"), "x"); return; }
+  if (v) { l[key] = true; delete store.rest[key]; } else delete l[key];
+  save(); if (v) { toast(T("lightSaved"), "feather"); const r = T("lightSay"); say(r[0], r[1], "happy", 3000); }
+  refresh(true);
 }
 function setRest(key, v) {
   const d = keyToDate(key);
@@ -1152,30 +1192,30 @@ function setRest(key, v) {
 }
 function renderStreak(S) {
   const d = routineDate(); let days = "";
-  for (let k = 6; k >= 0; k--) { const x = new Date(d); x.setDate(x.getDate() - k); const r = ratio(x), rst = isRest(x), shd = !rst && r < .8 && isShielded(x);
-    days += `<div class="day${k === 0 ? " today" : ""}${rst ? " rest" : shd ? " shielded" : r >= .8 ? " full" : r > 0 ? " part" : ""}" title="${rst ? T("lgRest") : shd ? T("lgShield") : Math.round(r*100) + "%"}"><i>${rst ? I.moon : shd ? SHIELD_ICO : I.flame}</i><span>${x.toLocaleDateString(locale(), { weekday: "short" }).slice(0, 2)}</span></div>`; }
+  for (let k = 6; k >= 0; k--) { const x = new Date(d); x.setDate(x.getDate() - k); const r = ratio(x), rst = isRest(x), lit = lightSaved(x), shd = !rst && !lit && r < .8 && isShielded(x);
+    days += `<div class="day${k === 0 ? " today" : ""}${rst ? " rest" : lit ? " light" : shd ? " shielded" : r >= .8 ? " full" : r > 0 ? " part" : ""}" title="${rst ? T("lgRest") : lit ? T("lgLight") : shd ? T("lgShield") : Math.round(r*100) + "%"}"><i>${rst ? I.moon : lit ? I.feather : shd ? SHIELD_ICO : I.flame}</i><span>${x.toLocaleDateString(locale(), { weekday: "short" }).slice(0, 2)}</span></div>`; }
   const el = $("streakCard"); if (!el) return;
-  el.innerHTML = `<div class="streak-top"><svg class="big-flame${S.streak ? "" : " off"}" viewBox="0 0 24 24"><path d="${I.flame.match(/d="([^"]+)"/)[1]}"/></svg><div><b>${T("streakDays", S.streak)}</b><span>${S.streak ? T("streakKeep") : T("streakStart")} · ${T("best", S.bestStreak)}</span></div></div><div class="week">${days}</div>${shieldRow()}${wchestRow()}${restRow(d)}${sinceHTML()}`;
+  el.innerHTML = `<div class="streak-top"><svg class="big-flame${S.streak ? "" : " off"}" viewBox="0 0 24 24"><path d="${I.flame.match(/d="([^"]+)"/)[1]}"/></svg><div><b>${T("streakDays", S.streak)}</b><span>${isLight(d) ? T(S.streak ? "streakKeepLight" : "streakStartLight") : S.streak ? T("streakKeep") : T("streakStart")} · ${T("best", S.bestStreak)}</span></div></div><div class="week">${days}</div>${shieldRow()}${wchestRow()}${restRow(d)}${sinceHTML()}`;
 }
-$("shBody").addEventListener("click", e => { if (!e.target.closest("#streakCard")) return; const b = e.target.closest("[data-restday]"); if (b) setRest(b.dataset.restday, b.dataset.v === "1"); });
+// Rest and light day taps on the streak card go through the sheet's own click handler (see data-restday below).
 
 let histMonth = (() => { const d = routineDate(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 function renderHistory() {
   if (!$("hist")) return;
   const today = dkey(routineDate()), y = histMonth.getFullYear(), m = histMonth.getMonth();
   const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, daysIn = new Date(y, m + 1, 0).getDate();
-  let cells = "", full = 0, rests = 0, shields = 0;
+  let cells = "", full = 0, rests = 0, shields = 0, lights = 0;
   for (let i = 0; i < lead; i++) cells += `<span class="hc empty"></span>`;
   for (let n = 1; n <= daysIn; n++) {
-    const dd = new Date(y, m, n), k = dkey(dd), future = k > today, r = future ? 0 : ratio(dd), rst = isRest(dd), shd = !future && !rst && r < .8 && isShielded(dd);
-    if (shd) shields++; if (!future && (r >= .8 || rst)) full++; if (rst) rests++;
-    const cls = ["hc", k === today ? "today" : "", future ? "future" : "", rst ? "rest" : shd ? "shielded" : r >= 1 ? "perfect" : r >= .8 ? "full" : r > 0 ? "part" : ""].join(" ").trim();
-    cells += `<button class="${cls}" type="button" data-day="${k}" ${future ? "disabled" : ""} aria-label="${dd.toLocaleDateString(locale())}${future ? "" : rst ? ", " + T("lgRest") : `, ${Math.round(r*100)}%${shd ? ", " + T("lgShield") : ""}`}">${n}</button>`;
+    const dd = new Date(y, m, n), k = dkey(dd), future = k > today, r = future ? 0 : ratio(dd), rst = isRest(dd), lit = !future && lightSaved(dd), shd = !future && !rst && !lit && r < .8 && isShielded(dd);
+    if (shd) shields++; if (lit) lights++; if (!future && (r >= .8 || rst || lit)) full++; if (rst) rests++;
+    const cls = ["hc", k === today ? "today" : "", future ? "future" : "", rst ? "rest" : lit ? "light" : shd ? "shielded" : r >= 1 ? "perfect" : r >= .8 ? "full" : r > 0 ? "part" : ""].join(" ").trim();
+    cells += `<button class="${cls}" type="button" data-day="${k}" ${future ? "disabled" : ""} aria-label="${dd.toLocaleDateString(locale())}${future ? "" : rst ? ", " + T("lgRest") : `, ${Math.round(r*100)}%${lit ? ", " + T("lgLight") : shd ? ", " + T("lgShield") : ""}`}">${n}</button>`;
   }
   const rd = routineDate(), thisMonth = new Date(rd.getFullYear(), rd.getMonth(), 1);
   $("hist").innerHTML = `<div class="h-top"><button class="x" type="button" data-hnav="-1" aria-label="${T("prevMonth")}">‹</button><b>${histMonth.toLocaleDateString(locale(), { month: "long", year: "numeric" })}</b><button class="x" type="button" data-hnav="1" aria-label="${T("nextMonth")}" ${histMonth >= thisMonth ? "disabled" : ""}>›</button></div>
     <div class="h-grid">${T("wk").map(w => `<span class="hw">${w}</span>`).join("")}${cells}</div>
-    <div class="h-foot"><span><i class="lg perfect"></i>${T("lgFull")}</span><span><i class="lg full"></i>${T("lgGood")}</span><span><i class="lg part"></i>${T("lgPart")}</span><span><i class="lg rest"></i>${T("lgRest")}</span>${shields ? `<span><i class="lg shielded"></i>${T("lgShield")}</span>` : ""}</div>
+    <div class="h-foot"><span><i class="lg perfect"></i>${T("lgFull")}</span><span><i class="lg full"></i>${T("lgGood")}</span><span><i class="lg part"></i>${T("lgPart")}</span><span><i class="lg rest"></i>${T("lgRest")}</span>${lights ? `<span><i class="lg light"></i>${T("lgLight")}</span>` : ""}${shields ? `<span><i class="lg shielded"></i>${T("lgShield")}</span>` : ""}</div>
     <p class="h-note">${T("histNote", full, rests)}</p>`;
 }
 $("shBody").addEventListener("click", e => {
@@ -1207,7 +1247,7 @@ function guideHTML() {
     ${g ? `<div class="guide">${(g.sections || []).map(s => `<details><summary>${esc(s.title)}</summary><div class="g">${(s.lines || []).map(l => `<p>${md(l)}</p>`).join("")}</div></details>`).join("")}</div>` : ""}</div>`;
 }
 function renderProgressSheet(kind, keep) {
-  const body = $("shBody"), top = keep ? body.scrollTop : 0, S = lastS || computeAll();
+  const body = $("shBody"), top = keep ? body.scrollTop : 0, S = nowS || lastS || computeAll();
   if (kind === "history") {
     $("shHead").innerHTML = sheetHead("cal", T("tabProgress"), T("histSub"), null, "--green"); $("shHead").querySelector(".sh-ico").innerHTML = I.chart;
     body.innerHTML = `<div class="card streak-card" id="streakCard"></div><div class="card trail month" id="monthCard"></div><div class="card hist wsum" id="wsum"></div><div class="card hist" id="hist"></div>${recordsHTML(S)}${habitListHTML()}`;
@@ -1409,7 +1449,7 @@ function renderDaySheet(key, keep) {
   $("shHead").innerHTML = sheetHead("cal", d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }),
     isRest(d) ? T("restSub") : `${T("of", st.n, st.total)} · ${Math.round(100*st.n/(st.total||1))}%${isToday ? " · " + T("todayTag") : ""}`, st, "--green");
   $("shClose").onclick = closeSheet;
-  let h = `<div class="note">${isToday ? T("dayToday") : T("dayFix")}</div><div class="set-group">${restRow(d).replace('class="rest-row"', 'class="rest-row in-sheet"')}</div>`;
+  let h = `<div class="note">${isToday ? T("dayToday") : T("dayFix")}</div><div class="set-group">${restRow(d).replace(/class="rest-row/g, 'class="rest-row in-sheet')}</div>`;
   const W = WORKOUTS[d.getDay()];
   BLOCKS.forEach(b => {
     const items = b.items.filter(i => shown(i, d)); if (!items.length && !(W && W.after === b.id)) return;
@@ -1777,6 +1817,7 @@ $("shBody").addEventListener("click", e => {
   const ra = e.target.closest("[data-remadd]"); if (ra) { store.rem[ra.dataset.remadd] = Date.now(); save(); setTimeout(() => { if (sheetId === "routine") renderSheet(true); }, 400); return; }
   const ru = e.target.closest("[data-remundo]"); if (ru) { delete store.rem[ru.dataset.remundo]; save(); renderSheet(true); return; }
   const rd = e.target.closest("[data-restday]"); if (rd) return setRest(rd.dataset.restday, rd.dataset.v === "1");
+  const ld = e.target.closest("[data-lightday]"); if (ld) return setLight(ld.dataset.lightday, ld.dataset.v === "1");
   const wk = e.target.closest("[data-wkday]"); if (wk) { const k = +wk.dataset.wkday; return saveWeek(A => ({ ...A, days: toggleDay((A && weekdays(A.days)) || WEEKDAYS, k).sort() })); }
   const act = e.target.closest("[data-act]"); if (act) return settingsAction(act.dataset.act, act);
   const r = e.target.closest("[data-rest]"); if (r) { startRest(+r.dataset.rest, r.dataset.label); return; }
@@ -3430,12 +3471,12 @@ function checkRecap() {
   // Forgot to tick something yesterday? Offer to open yesterday's day sheet and fix it.
   const left = rest ? 0 : ids.length - n, alt = left ? { t: T("fixYday", left), go: () => { audio(); openSheet("day:" + yk); } } : null;
   // A streak shield covered yesterday: say so kindly, show the shield, and remind them fixing yesterday gives it back.
-  const shd = !rest && pct < 80 && isShielded(y), used = shd ? Object.keys(shieldState().used).filter(k => k >= dkey(new Date(y.getTime() - 3 * 864e5)) && k <= yk).length : 0;
+  const shd = !dayDone(y) && isShielded(y), used = shd ? Object.keys(shieldState().used).filter(k => k >= dkey(new Date(y.getTime() - 3 * 864e5)) && k <= yk).length : 0;
   // No streak going (yesterday didn't count): say honestly how many ticks today start a new one, and show that instead
   // of a flat "Streak 0", the same way the section celebrations do.
   const need = S.streak ? 0 : streakNeed(d);
   queueCele({ title: shd ? T("shieldSavedTitle") : T(rest ? "recapRestTitle" : n ? "recapTitle" : "recapQuietTitle", firstName()),
-    sub: shd ? T("shieldSavedSub", S.streak, used, shieldState().held.length) : rest ? T("recapRestSub") : pct >= 80 && !need ? T("recapGoodSub") : T(n ? "recapOkSub" : "recapQuietSub", need),
+    sub: shd ? T("shieldSavedSub", S.streak, used, shieldState().held.length) : rest ? T("recapRestSub") : lightSaved(y) && !need ? T("recapLightSub") : pct >= 80 && !need ? T("recapGoodSub") : T(n ? "recapOkSub" : "recapQuietSub", need),
     art: shd ? SHIELD_BIG : undefined, color: "sky", sound: "ding", alt,
     tiles: [{ k: T("tDone"), v: `${pct}%`, i: "", c: "--green" }, { k: T("tStars"), v: stars, i: "star", c: "--gold" }, { k: T("tXP"), v: `+${xp}`, i: "bolt", c: "--gold" },
       need ? { k: T("tToStreak"), v: need, i: "flame", c: "--orange" } : { k: T("tStreak"), v: S.streak, i: "flame", c: "--orange" }] });
@@ -4359,7 +4400,7 @@ function refresh(keepSheet) {
   if (goldStart()) save();
   sinceDay(); // fixes the start date the first time (saved), so later counts don't move
   useShields();
-  const d = routineDate(), S = computeAll();
+  const d = routineDate(), S = nowS = computeAll();
   renderTop(S); renderQuests(S); renderPath(S); renderNudge(); if (typeof renderAssist === "function") renderAssist(S); renderStreak(S); renderHistory();
   const got = renderBadges(S);
   if (sheetId && sheetId !== "editor" && keepSheet !== false) renderSheet(true);

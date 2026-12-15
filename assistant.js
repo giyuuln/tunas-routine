@@ -36,13 +36,15 @@ function asstWhere(id, d) {
 function mustDos(d) {
   const k = dkey(d), done = store.days[k] || {}, keys = keyIds(d);
   const ids = woExcused(d) && !done["wo-done"] ? itemsFor(d).filter(id => id !== "wo-done") : itemsFor(d);
-  const left = ids.filter(id => !done[id]), need = Math.max(0, Math.ceil(0.8 * ids.length - 1e-9) - (ids.length - left.length));
+  const left = ids.filter(id => !done[id]); let need = Math.max(0, Math.ceil(0.8 * ids.length - 1e-9) - (ids.length - left.length));
   const starred = left.filter(id => keys.includes(id)), rest = left.filter(id => !keys.includes(id));
+  // A light day (see Light days in app.js) counts once every ★ habit is ticked, so that may be fewer than 80%.
+  if (isLight(d)) need = lightDone(d) ? 0 : Math.min(need, starred.length);
   const pickN = Math.max(need, starred.length);
   return { need, list: [...starred, ...rest].slice(0, pickN), starred: starred.length };
 }
 function behind(d, S) {
-  const mins = nowMins(); if (mins < 14 * 60 || !S.totalToday || S.doneToday / S.totalToday >= 0.8 || isRest(d)) return false;
+  const mins = nowMins(); if (mins < 14 * 60 || !S.totalToday || dayDone(d)) return false;
   return nodesFor(d).some(n => n.kind !== "weekly" && n.to != null && n.to <= mins && !beforeJoin(n, d) && !nodeState(n, d).cleared);
 }
 
@@ -86,7 +88,7 @@ function badCard(d, S) {
     `<button type="button" class="wo-chip" data-as="mood:${m}"><span aria-hidden="true">${MOOD_EMO[m]}</span>${T("mood_" + m)}</button>`).join("")}</div>`;
   const m = mustDos(d), more = Math.max(0, m.list.length - 5), items = m.list.slice(0, 5).map(id => { const w = asstWhere(id, d); return w ? `<li class="as-row"><span class="as-t"><b>${keyIds(d).includes(id) ? "★ " : ""}${w.t}</b>${w.time ? `<span>${w.time}</span>` : ""}</span>
     <button class="as-open" type="button" data-as="go:${esc(w.node)}" aria-label="${T("asOpen", w.t)}"><span class="chev" aria-hidden="true"></span></button></li>` : ""; }).join("");
-  return asHead(MOOD_EMO[a.mood], T("asMustT"), m.list.length ? (m.need ? T("asMustSub", m.need) : T("asMustStar")) : T("asMustNone"), "bad")
+  return asHead(MOOD_EMO[a.mood], T("asMustT"), m.list.length ? (m.need ? T("asMustSub", m.need) : T("asMustStar")) : T(lightSaved(d) ? "asMustLight" : "asMustNone"), "bad")
     + `<p class="as-say">${T("asMood_" + a.mood)}</p>${items ? `<ul class="as-plan">${items}</ul>` : ""}${more ? `<p class="as-more">${T("asMore", more)}</p>` : ""}<button class="linkish as-rough" type="button" data-as="mood:">${T("woWhyChange")}</button>`;
 }
 function pmCard(d, S) {

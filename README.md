@@ -23,6 +23,7 @@ A cute, gamified daily routine tracker that you can install on your phone. Tunas
 - **Rest the workout when tired or sick:** in the workout's "Can't train today?" card, Sick rests the workout in one tap, and Tired offers a 10-minute stretch or a rest (up to 2 a week). A rested workout gives no XP but never counts against your day or streak
 - **Exercise habits get reasons too:** habits like "30 min walk" (or any habit with the Exercise box ticked in the editor) show "Can't do it today?". Raining, home late, tired or sick gives the same plan B or rest as the workout. A plan B ticks the habit for 60% of its XP. A rested habit gives no XP, never counts against your day or streak, and leaves its section at 2 stars. Tired rests are shared with the workout: 2 tired days a week.
 - **Rest days:** protect your streak when you're sick or busy (2 per month)
+- **Light day:** once a week, mark a busy day as light so only your ★ habits count for the streak that day
 - **Streak shields:** chests sometimes drop a shield (hold up to 2) that covers a missed day automatically. If the streak restarts anyway, the shield comes back to you
 - **Weekly chest:** reach your goal (80% done, or a rest day) on 5 of 7 days and a bigger chest opens with last week's summary the first time you open Tunas in the new week (any day, not just Monday): 2 finds, one Rare or better for sure, plus a streak shield if you have room
 - **Starter trail:** new players get a 7-stop trail for their first week, one small goal a day (tick 3 habits, finish a section, open the chest...). Stop 4 gives a streak shield and stop 7 a Rare or better find. Missing a day just pauses it
@@ -144,7 +145,7 @@ The easiest way to get a routine file is **Routine tab → Download my routine**
 | New personal record | +25 |
 | Weekly task | +15 |
 
-A day counts toward your streak at 80% or more, when you mark it as a rest day, or when a streak shield covers a missed day. A new day starts at 4am, so late nights count for the day before.
+A day counts toward your streak at 80% or more, on a light day when every ★ habit is ticked (one light day a week), when you mark it as a rest day, or when a streak shield covers a missed day. A new day starts at 4am, so late nights count for the day before.
 
 Each past day keeps the habits it had that day. Adding habits, removing a pack or starting a new routine never takes back a streak, XP, a level or a badge you already earned. Ticking a habit on a past day can only help that day.
 
