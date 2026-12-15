@@ -16,7 +16,7 @@ const MONEY_FALLBACK = [...MONEY_POPULAR, "CAD", "CHF", "NZD", "TWD", "PKR", "BD
 // Currencies that read better in their home number style (Rp 1.500.000 rather than IDR 1,500,000).
 const MONEY_LOC = { IDR: "id-ID", MYR: "ms-MY", SGD: "en-SG", BND: "ms-BN", THB: "th-TH-u-nu-latn", PHP: "en-PH", VND: "vi-VN", JPY: "ja-JP" };
 const MONEY_ICO = `<svg class="ico" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H18v3H6.5a.5.5 0 0 0 0 1H20a1 1 0 0 1 1 1v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A2.5 2.5 0 0 1 4 17.5zm12 7.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0z"/></svg>`;
-const MN = { month: null, cat: "food", picking: false, top: 0 };
+const MN = { month: null, cat: "food", picking: false, top: 0, editInc: false, toast: null };
 
 let moneyCurList = null;
 const moneyCurAll = () => { if (!moneyCurList) { moneyCurList = MONEY_FALLBACK; try { if (Intl.supportedValuesOf) moneyCurList = Intl.supportedValuesOf("currency").filter(c => c !== "XXX"); } catch (e) {} } return moneyCurList; };
@@ -217,21 +217,21 @@ function renderMoney(keep) {
   $("shHead").innerHTML = sheetHead("star", T("mnTitle"), T("mnSub"), null, "--gold");
   $("shHead").querySelector(".sh-ico").innerHTML = MONEY_ICO;
   $("shClose").onclick = closeSheet;
-  const over = R.inc && R.left < 0;
-  const sum = `<section class="card mn-sum" aria-labelledby="mnMonthT">
-      <div class="mn-in"><div class="mn-in-h"><label for="mnInc">${T("mnIn")}</label>${moneyCurBtn(cur, "mn-cur-pill")}${cur}<span class="mn-caret" aria-hidden="true"></span></button></div>
-        <div class="mn-amt">${moneyCurBtn(cur, "mn-sym")}${esc(moneySym(cur))}</button>
-        <input class="field" id="mnInc" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${R.inc ? esc(moneyPlain(R.inc)) : ""}" placeholder="${T("mnAmtPh")}"></div></div>
-      <p class="mn-help">${T("mnInHelp")}</p>
-      <div class="mn-rows">
-        <p><span>${T("mnSpent")}</span><b>${f(R.spent)}</b></p>
-        ${R.inc ? `<p class="mn-left${over ? " over" : ""}"><span>${over ? T("mnOver") : T("mnLeft")}</span><b>${f(Math.abs(R.left))}</b></p>` : ""}
-      </div>
-      ${R.inc ? `<div class="bar mn-bar${over ? " over" : R.pct >= 0.9 ? " tight" : ""}"><i style="${fillPct(100 * R.pct)}"></i><b>${T("mnPct", Math.round(R.pct * 100))}</b></div>` : `<p class="mn-help">${T("mnNoInc")}</p>`}
+  const over = R.inc && R.left < 0, mon = esc(moneyMonthShort(k)), sym = `<span class="mn-sym" aria-hidden="true">${esc(moneySym(cur))}</span>`;
+  // The hero is the answer people open Money for: what's left this month (or how far over, or what's spent before any
+  // money in is added). Money in is a small line under it; tap Edit to change it. It's only a field when it's empty.
+  const incEdit = `<div class="mn-in"><div class="mn-in-h"><label for="mnInc">${T("mnIn")}</label>${moneyCurBtn(cur, "mn-cur-pill")}${cur}<span class="mn-caret" aria-hidden="true"></span></button></div>
+        <div class="mn-amt">${sym}<input class="field" id="mnInc" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${R.inc ? esc(moneyPlain(R.inc)) : ""}" placeholder="${T("mnAmtPh")}"></div>
+        <p class="mn-help">${R.inc ? T("mnInHelp") : T("mnNoInc")}</p></div>`;
+  const sum = `<section class="card mn-hero${over ? " over" : R.inc && R.pct >= 0.9 ? " tight" : ""}" aria-labelledby="mnMonthT">
+      <p class="mn-big"><b>${f(R.inc ? Math.abs(R.left) : R.spent)}</b><span>${T(R.inc ? (over ? "mnHeroOver" : "mnHeroLeft") : "mnHeroSpent", mon)}</span></p>
+      ${R.inc ? `<p class="mn-of">${T("mnSpentOf", f(R.spent), f(R.inc))}</p>
+      <div class="bar mn-bar${over ? " over" : R.pct >= 0.9 ? " tight" : ""}"><i style="${fillPct(100 * Math.min(1, R.pct))}"></i><b>${T("mnPct", Math.round(R.pct * 100))}</b></div>` : ""}
+      ${R.inc && !MN.editInc ? `<p class="mn-inc-line"><span>${T("mnIn")}: <b>${f(R.inc)}</b></span><button class="linkish" type="button" data-mn="editInc">${T("mnEdit")}</button></p>` : incEdit}
     </section>`;
   const chips = MONEY_CATS.map(c => `<button type="button" class="mn-cat" data-mncat="${c.id}" aria-pressed="${MN.cat === c.id}" style="--c:var(${c.c})"><span aria-hidden="true">${I[c.i]}</span>${esc(moneyCatName(c.id))}</button>`).join("");
   const add = `<section class="set-group nofold mn-add"><h3>${T("mnAddT")}</h3>
-      <div class="mn-amt">${moneyCurBtn(cur, "mn-sym")}${esc(moneySym(cur))}</button><label class="sr" for="mnAmt">${T("mnAmt")}</label>
+      <div class="mn-amt">${sym}<label class="sr" for="mnAmt">${T("mnAmt")}</label>
         <input class="field" id="mnAmt" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${T("mnAmtPh")}"></div>
       <div class="mn-cats" role="group" aria-label="${T("mnCat")}">${chips}</div>
       <label class="sr" for="mnNote">${T("mnNotePh")}</label><input class="field" id="mnNote" maxlength="${MONEY_NOTE}" enterkeyhint="done" autocomplete="off" placeholder="${T("mnNotePh")}">
@@ -244,12 +244,18 @@ function renderMoney(keep) {
   const report = `<section class="mn-report" aria-labelledby="mnRepT"><div class="me-th"><h3 id="mnRepT">${T("mnReport")}</h3><span>${esc(moneyMonthShort(k))}</span></div>
       <div class="mn-tunas"><div class="mascot mn-av happy" aria-hidden="true">${mascotSVG()}</div><div class="bubble"><b>${T("mnTunasSays")}</b><ul>${tips}</ul></div></div>
       ${bars ? `<h4>${T("mnWhere")}</h4><ul class="mn-cbars">${bars}</ul>` : ""}</section>`;
-  const rows = R.items.map((x, i) => ({ x, i })).sort((a, b) => b.x.d - a.x.d || b.i - a.i).map(({ x }) => {
-    const C = MONEY_CATS.find(c => c.id === x.c), t = x.n || moneyCatName(x.c), d = new Date(moneyKeyDate(k).getFullYear(), moneyKeyDate(k).getMonth(), x.d);
-    return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-lt"><b>${esc(t)}</b><small>${esc(d.toLocaleDateString(locale(), { day: "numeric", month: "short" }))}${x.n ? ` · ${esc(moneyCatName(x.c))}` : ""}</small></span>
-      <b class="mn-la">${f(x.a)}</b><button class="mn-del" type="button" data-mndel="${esc(x.id)}" aria-label="${esc(T("mnDel", t))}">${I.x}</button></li>`; }).join("");
+  // Spends grouped by day (newest first), each day with its own total, so a busy day reads at a glance.
+  const base = moneyKeyDate(k), todayD = new Date(), days = {};
+  R.items.forEach((x, i) => (days[x.d] ||= []).push({ x, i }));
+  const dayName = n => { const d = new Date(base.getFullYear(), base.getMonth(), n), y = new Date(todayD); y.setDate(y.getDate() - 1);
+    return d.toDateString() === todayD.toDateString() ? T("mnToday") : d.toDateString() === y.toDateString() ? T("mnYesterday") : d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }); };
+  const rows = Object.keys(days).map(Number).sort((a, b) => b - a).map(n => { const list = days[n].sort((a, b) => b.i - a.i), tot = list.reduce((s2, y) => s2 + y.x.a, 0);
+    return `<li class="mn-day"><div class="mn-day-h"><b>${esc(dayName(n))}</b><span>${f(tot)}</span></div><ul>${list.map(({ x }) => {
+      const C = MONEY_CATS.find(c => c.id === x.c), t = x.n || moneyCatName(x.c);
+      return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-lt"><b>${esc(t)}</b>${x.n ? `<small>${esc(moneyCatName(x.c))}</small>` : ""}</span>
+        <b class="mn-la">${f(x.a)}</b><button class="mn-del" type="button" data-mndel="${esc(x.id)}" aria-label="${esc(T("mnDel", t))}">${I.x}</button></li>`; }).join("")}</ul></li>`; }).join("");
   const list = `<section class="mn-list" aria-labelledby="mnListT"><div class="me-th"><h3 id="mnListT">${T("mnSpends")}</h3><span>${R.items.length}</span></div>
-      ${rows ? `<ul>${rows}</ul>` : `<p class="mn-help">${T("mnNoSpends")}</p>`}</section>`;
+      ${rows ? `<ul class="mn-days">${rows}</ul>` : `<p class="mn-help">${T("mnNoSpends")}</p>`}</section>`;
   const past = Object.keys(m.m).filter(x => x !== k).sort().reverse().slice(0, 12).map(x => { const P = moneyReport(x);
     return `<li><button type="button" class="mn-past-b" data-mnmonth="${x}"><b>${esc(moneyMonthName(x))}</b><span>${T("mnPastLine", f(P.spent), P.inc ? f(P.inc) : "")}</span><span class="chev" aria-hidden="true"></span></button></li>`; }).join("");
   body.innerHTML = `<div class="mn">
@@ -276,7 +282,9 @@ function moneyAdd() {
   mo.x.push(x); if (!m.cur) m.cur = cur;
   if (!save()) { mo.x.pop(); return; }
   sfx("pop"); buzz(10); renderMoney(true);
-  toast(T("mnAdded", esc(moneyFmt(a)), esc(moneyCatName(x.c))), "check");
+  // One "Added" toast at a time: logging several spends in a row replaces it instead of stacking toasts over the page.
+  if (MN.toast) { MN.toast.dataset.gone = 1; clearTimeout(MN.toast._out); MN.toast.remove(); }
+  MN.toast = toast(T("mnAdded", esc(moneyFmt(a)), esc(moneyCatName(x.c))), "check");
 }
 function moneyDelete(id) {
   const m = moneyState(), k = MN.month, mo = m.m[k]; if (!mo || !mo.x) return;
@@ -290,7 +298,7 @@ function moneySetInc(v) {
   if (raw && (!(a > 0) || a > MONEY_MAX)) { toast(T("mnBadAmt"), "x"); return renderMoney(true); }
   const mo = (m.m[k] ||= { x: [] }); if (a) mo.inc = a; else delete mo.inc;
   if (!m.cur) m.cur = cur;
-  if (save()) { sfx("ding"); toast(T("mnIncSaved"), "check"); }
+  if (save()) { sfx("ding"); toast(T("mnIncSaved"), "check"); MN.editInc = false; }
   moneyState(); renderMoney(true);
 }
 
@@ -305,6 +313,7 @@ $("shBody").addEventListener("click", e => {
   const b = e.target.closest("[data-mn]"); if (!b) return;
   const a = b.dataset.mn;
   if (a === "add") return moneyAdd();
+  if (a === "editInc") { MN.editInc = true; renderMoney(true); const f = $("mnInc"); if (f) { f.focus(); f.select(); } return; }
   if (a === "cur") { MN.top = $("shBody").scrollTop; MN.picking = true; audio(); sfx("pop"); renderMoneyCur(); const q = $("mnCurQ"); if (q && matchMedia("(pointer:fine)").matches) q.focus({ preventScroll: true }); return; }
   if (a === "curBack") return moneyCurClose();
   if (a === "prev" || a === "next" || a === "now") {
