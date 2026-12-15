@@ -203,7 +203,8 @@ if (!window.TUNAS_I18N[LANG]) LANG = "en";
 function T(key, ...a) {
   const L = window.TUNAS_I18N[LANG] || {}, p = ((L.persona || {})[window.TUNAS_THEME] || {});
   const v = key in p ? p[key] : (L[key] ?? window.TUNAS_I18N.en[key]);
-  return typeof v === "function" ? v(...a) : v;
+  // A missing word shows nothing rather than "undefined" (it can only happen if a phone holds files from two releases).
+  return typeof v === "function" ? v(...a) : v ?? "";
 }
 const locale = () => T("locale");
 function applyStatic() {
