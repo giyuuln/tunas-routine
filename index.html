@@ -47,7 +47,6 @@
     <div class="lv-detail" id="levelDetail"></div>
   </section>
 
-  <section class="card trail" id="trail" aria-labelledby="trailT" hidden></section>
 
   <section class="card eve" id="eve" aria-labelledby="eveT" hidden></section>
   <section class="card eve refl" id="refl" aria-labelledby="reflT" hidden></section>
@@ -59,10 +58,9 @@
     <span class="prog-lv"><span class="prog-top"><b id="lvName">Level 1</b><span id="lvBar">0 / 250 XP</span></span><span class="bar"><i id="lvFill"></i></span><span class="prog-next" id="lvNext"></span></span>
   </button>
 
-  <details class="card qfold" id="questFold">
-    <summary><span class="ri" aria-hidden="true" id="questIco"></span><b data-i18n="dailyQuests">Daily quests</b><span class="pips" id="questPips" aria-hidden="true"></span><small id="questCount"></small><span class="chev" aria-hidden="true"></span></summary>
-    <div class="quests" id="quests"></div>
-  </details>
+  <button class="card qfold row-link" id="questFold" type="button">
+    <span class="ri" aria-hidden="true" id="questIco"></span><b data-i18n="dailyQuests">Daily quests</b><span class="pips" id="questPips" aria-hidden="true"></span><small id="questCount"></small><span class="chev" aria-hidden="true"></span>
+  </button>
 
   <div class="foot">
     <div data-i18n="foot">Everything saves on this phone, and online only if you turn on Save online. A new day starts at 4am.</div>
@@ -71,10 +69,9 @@
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
   <button type="button" data-tab="home" aria-current="page"><span class="tb-ico" id="tbHome" aria-hidden="true"></span><span data-i18n="tabToday">Today</span></button>
-  <button type="button" data-tab="routine"><span class="tb-ico" id="tbRoutine" aria-hidden="true"></span><span data-i18n="tabRoutine">Routine</span></button>
+  <button type="button" data-tab="quests"><span class="tb-ico" id="tbQuests" aria-hidden="true"></span><span data-i18n="tabQuests">Quests</span><i class="tb-dot" id="questDot" hidden></i></button>
   <button type="button" data-tab="history"><span class="tb-ico" id="tbHistory" aria-hidden="true"></span><span data-i18n="tabProgress">Progress</span></button>
-  <button type="button" data-tab="me"><span class="tb-ico" id="tbMe" aria-hidden="true"></span><span data-i18n="tabMe">Me</span><small class="tb-count" id="badgeMeta"></small></button>
-  <button type="button" data-tab="settings"><span class="tb-ico" id="tbSettings" aria-hidden="true"></span><span data-i18n="settings">Settings</span></button>
+  <button type="button" data-tab="me"><span class="tb-ico" id="tbMe" aria-hidden="true"></span><span data-i18n="tabMe">Me</span><i class="tb-dot" id="meDot" hidden></i></button>
 </nav>
 
 <div class="scrim" id="scrim" hidden></div>

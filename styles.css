@@ -914,7 +914,7 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;tra
 
 /* Bottom navigation: one tap to Today, History, Badges or Settings; it stays above sheets so they switch in place */
 :root{--tab-h:calc(62px + env(safe-area-inset-bottom,0px))}
-.tabbar{position:fixed;z-index:58;left:0;right:0;bottom:0;height:var(--tab-h);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 4px env(safe-area-inset-bottom,0px);background:var(--card);border-top:2px solid var(--line)}
+.tabbar{position:fixed;z-index:58;left:0;right:0;bottom:0;height:var(--tab-h);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 4px env(safe-area-inset-bottom,0px);background:var(--card);border-top:2px solid var(--line)}
 .tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:0 2px;border:0;border-radius:var(--r-md);background:none;color:var(--muted);font:inherit;font-size:var(--fs-xs);font-weight:var(--fw-strong);white-space:nowrap;cursor:pointer}
 .tabbar .tb-ico{display:grid;place-items:center;width:44px;height:28px;border-radius:var(--r-full);transition:background-color .15s ease-out}
 .tabbar svg{width:22px;height:22px;fill:currentColor}
@@ -927,6 +927,8 @@ body.sheet-top .sheet{bottom:0;max-height:88dvh}
 body{padding-bottom:calc(var(--tab-h) + 40px)}
 @media (prefers-reduced-motion: reduce){.tabbar .tb-ico{transition:none}}
 .tabbar .tb-count:empty{display:none}
+/* New-item dot on a tab: something new to see, cleared once you've looked. Ringed in the bar's colour so it shows on every theme. */
+.tabbar .tb-dot{position:absolute;top:6px;left:calc(50% + 12px);width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--card)}
 
 /* Five tabs: Routine, Me and Settings pages */
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1657,3 +1659,15 @@ p.wo-say{display:block}
 .sf-box h3{display:flex;align-items:center;gap:8px;margin:0}
 .sf-box h3 svg{width:22px;height:22px;fill:var(--green-ink);flex:none}
 .sf-box p{color:var(--ink)}
+
+/* ================= Quests page ================= */
+/* Daily quests, the starter trail, the weekly chest and the monthly challenge, one card each. Today links here. */
+.qpage{padding:var(--sp-4) var(--sp-4) var(--sp-2)}
+.qp-h{margin:0 0 var(--sp-1);font-family:var(--display);font-weight:700;font-size:var(--fs-lg)}
+.qpage .quests{padding:0}
+.qp-wc{padding:var(--sp-3) var(--sp-4)}
+.qp-wc .wchest-row{padding:0;margin:0;border-top:0}
+.sheet.page .trail,.sheet.page .qp-wc,.sheet.page .qpage{margin-bottom:var(--sp-3)}
+/* Settings gear in Me's header: same size and look as the back arrow on other pages. */
+.sh-row .x.gear{margin-left:auto}
+.sh-row .x.gear svg{width:22px;height:22px;fill:var(--ink)}

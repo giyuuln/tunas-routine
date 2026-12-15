@@ -1065,13 +1065,14 @@ function renderQuests(S) {
   const prevOn = renderQuests.on, liveQ = homeVisible() && prevOn && !reduced();
   $("questPips").innerHTML = QS.map((q, i) => { const on = q.n >= q.of; return `<i class="${on ? "on" : ""}${liveQ && on && !prevOn[i] ? " pop" : ""}"></i>`; }).join("");
   if (homeVisible() || !prevOn) renderQuests.on = QS.map(q => q.n >= q.of);
-  $("questCount").textContent = T("of", wonN, QS.length);
+  $("questCount").textContent = T("of", wonN, QS.length); renderQuests.won = wonN; questDot();
   // Comeback bonus row: shown on top, apart from the 3 quests, so it never makes the chest harder to win.
   const bk = S.back ? `<div class="quest back${S.backWon ? " won" : ""}"><div class="q-ico">${I.heart}</div><div class="q-main"><div class="q-t">${T("qBack", S.backNeed)}</div><div class="bar${S.backWon ? " green" : ""}"><i style="${fillPct(100 * Math.min(S.doneToday, S.backNeed) / S.backNeed)}"></i><b>${Math.min(S.doneToday, S.backNeed)} / ${S.backNeed}</b></div></div><span class="q-rew">${S.backWon ? T("done") : "+" + XP.back}</span></div>` : "";
   // Golden habit row: like the comeback row, shown apart from the 3 quests, so it never makes the chest harder.
   const gId = goldId(routineDate()), gIt = gId && BLOCKS.flatMap(b => b.items).find(i => i.id === gId), gOn = !!(gId && (store.days[dkey(routineDate())] || {})[gId]);
   const gd = gIt ? `<div class="quest gold${gOn ? " won" : ""}"><div class="q-ico">${I.spark}</div><div class="q-main"><div class="q-t">${T("qGold", esc(itemTitle(gIt, routineDate())))}</div><div class="q-sub">${T(gOn ? "goldGot" : "goldHow")}</div></div><span class="q-rew">${gOn ? T("done") : "x" + GOLD_X}</span></div>` : "";
-  $("quests").innerHTML = bk + gd + QS.map(q => { const won = q.n >= q.of;
+  const list = $("quests"); if (!list) return;
+  list.innerHTML = bk + gd + QS.map(q => { const won = q.n >= q.of;
     return `<div class="quest${won ? " won" : ""}"><div class="q-ico">${I[q.ico]}</div><div class="q-main"><div class="q-t">${q.t}</div><div class="bar${won ? " green" : ""}"><i style="${fillPct(100*q.n/q.of)}"></i><b>${q.n} / ${q.of}</b></div></div><span class="q-rew${!won && !q.rew ? " chest" : ""}">${won ? T("done") : q.rew ? "+" + q.rew : I.chest + T("chestTag")}</span></div>`; }).join("") + `<p class="q-fresh">${T("qFresh")}</p>`;
 }
 /* ================= Today: game-level strip ================= */
@@ -1195,7 +1196,7 @@ function renderStreak(S) {
   for (let k = 6; k >= 0; k--) { const x = new Date(d); x.setDate(x.getDate() - k); const r = ratio(x), rst = isRest(x), lit = lightSaved(x), shd = !rst && !lit && r < .8 && isShielded(x);
     days += `<div class="day${k === 0 ? " today" : ""}${rst ? " rest" : lit ? " light" : shd ? " shielded" : r >= .8 ? " full" : r > 0 ? " part" : ""}" title="${rst ? T("lgRest") : lit ? T("lgLight") : shd ? T("lgShield") : Math.round(r*100) + "%"}"><i>${rst ? I.moon : lit ? I.feather : shd ? SHIELD_ICO : I.flame}</i><span>${x.toLocaleDateString(locale(), { weekday: "short" }).slice(0, 2)}</span></div>`; }
   const el = $("streakCard"); if (!el) return;
-  el.innerHTML = `<div class="streak-top"><svg class="big-flame${S.streak ? "" : " off"}" viewBox="0 0 24 24"><path d="${I.flame.match(/d="([^"]+)"/)[1]}"/></svg><div><b>${T("streakDays", S.streak)}</b><span>${isLight(d) ? T(S.streak ? "streakKeepLight" : "streakStartLight") : S.streak ? T("streakKeep") : T("streakStart")} · ${T("best", S.bestStreak)}</span></div></div><div class="week">${days}</div>${shieldRow()}${wchestRow()}${restRow(d)}${sinceHTML()}`;
+  el.innerHTML = `<div class="streak-top"><svg class="big-flame${S.streak ? "" : " off"}" viewBox="0 0 24 24"><path d="${I.flame.match(/d="([^"]+)"/)[1]}"/></svg><div><b>${T("streakDays", S.streak)}</b><span>${isLight(d) ? T(S.streak ? "streakKeepLight" : "streakStartLight") : S.streak ? T("streakKeep") : T("streakStart")} · ${T("best", S.bestStreak)}</span></div></div><div class="week">${days}</div>${shieldRow()}${restRow(d)}${sinceHTML()}`;
 }
 // Rest and light day taps on the streak card go through the sheet's own click handler (see data-restday below).
 
@@ -1225,7 +1226,7 @@ $("shBody").addEventListener("click", e => {
 });
 function renderBadges(S) {
   const got = BADGES.filter(b => b.test(S)), vis = badgesFor(S), hid = BADGES.length - vis.length;
-  $("badgeMeta").textContent = got.length ? String(got.length) : ""; $("badgeMeta").setAttribute("aria-label", `${got.length}/${vis.length}`);
+  meDot(got.length + Object.keys(findsState().got || {}).length);
   const grid = $("bgrid"); if (!grid) return got;
   const near = b => { const [h, n] = (BADGE_GOAL[b.id] || (() => [0, 1]))(S); return Math.min(1, h / n); };
   const list = vis.map(b => ({ b, i: BADGES.indexOf(b), ok: b.test(S), p: near(b) })).sort((x, y) => (y.ok - x.ok) || (y.p - x.p) || (x.i - y.i));
@@ -1250,8 +1251,8 @@ function renderProgressSheet(kind, keep) {
   const body = $("shBody"), top = keep ? body.scrollTop : 0, S = nowS || lastS || computeAll();
   if (kind === "history") {
     $("shHead").innerHTML = sheetHead("cal", T("tabProgress"), T("histSub"), null, "--green"); $("shHead").querySelector(".sh-ico").innerHTML = I.chart;
-    body.innerHTML = `<div class="card streak-card" id="streakCard"></div><div class="card trail month" id="monthCard"></div><div class="card hist wsum" id="wsum"></div><div class="card hist" id="hist"></div>${recordsHTML(S)}${habitListHTML()}`;
-    renderStreak(S); renderMonth(); renderWeekSum(); renderHistory();
+    body.innerHTML = `<div class="card streak-card" id="streakCard"></div><div class="card hist wsum" id="wsum"></div><div class="card hist" id="hist"></div>${recordsHTML(S)}${habitListHTML()}`;
+    renderStreak(S); renderWeekSum(); renderHistory();
   } else {
     const n = BADGES.filter(b => b.test(S)).length, total = badgesFor(S).length;
     $("shHead").innerHTML = sheetHead("trophy", T("badges"), T("badgesSub", n, total), { n, total }, "--gold");
@@ -1269,28 +1270,32 @@ function openSheet(id) {
   if (!sheetId && !(history.state && history.state.tunasSheet)) { try { history.pushState({ tunasSheet: 1 }, ""); } catch (e) {} }
   // A day opened from History goes back to History when closed; a locked-backup sheet goes back to Settings.
   const sub = id === "badges" ? "badges" : ""; if (id === "badges") id = "me"; // badges live in the Me tab now, on their own sub-page
-  parentSheet = (sheetId === "history" && id.startsWith("day:")) || (sheetId === "settings" && id.startsWith("lock:"))
-    || (sheetId === "routine" && ["packs", "wosetup", "skinsetup"].includes(id)) || (sheetId === "me" && id === "money") || (sheetId && id.startsWith("habit:")) ? sheetId : null;
-  if (!parentSheet) lastFocus = document.activeElement;
+  // A page opened from inside another goes back to it: a day from Progress, a locked backup from Settings, packs from
+  // Routine, Money, Settings and Routine from Me. Pages can nest (Me > Routine > Packs), so this is a stack.
+  const child = !!sheetId && ((sheetId === "history" && id.startsWith("day:")) || (sheetId === "settings" && id.startsWith("lock:"))
+    || (sheetId === "routine" && ["packs", "wosetup", "skinsetup"].includes(id)) || (sheetId === "me" && ["money", "settings", "routine"].includes(id)) || id.startsWith("habit:"));
+  if (child) sheetStack.push(sheetId); else { sheetStack = []; lastFocus = document.activeElement; }
   // Restoring a backup from the welcome screen opens a sheet on top of it.
   document.body.classList.toggle("sheet-top", !$("welcome").hidden);
-  if (id === "quick" && !parentSheet) qtAll = false;
-  sheetId = id; if (TAB_PAGES.includes(id)) subPane = sub;
+  if (id === "quick" && !child) qtAll = false;
+  sheetId = id; if (SUB_PAGES.includes(id)) subPane = sub;
   $("scrim").hidden = false; $("sheet").hidden = false; document.body.classList.add("locked");
   renderSheet(false);
   requestAnimationFrame(() => { $("scrim").classList.add("show"); $("sheet").classList.add("show"); const x = $("shClose"); x && x.focus({ preventScroll: true }); });
 }
-let parentSheet = null;
+let sheetStack = [];
+const parentOf = () => sheetStack.at(-1) || null;
 function closeSheet(fromBack) {
   if (!sheetId) return;
   lockedFile = null;
-  if (parentSheet) { const p = parentSheet; parentSheet = null;
-    if (fromBack) { try { history.pushState({ tunasSheet: 1 }, ""); } catch (e) {} }
-    sheetId = p; renderSheet(false); const x = $("shClose"); x && x.focus({ preventScroll: true }); return; }
-  if (subPane && TAB_PAGES.includes(sheetId)) { const from = subPane; subPane = "";
+  // A sub-page goes back to its page first, then a page goes back to the page it was opened from.
+  if (subPane && SUB_PAGES.includes(sheetId)) { const from = subPane; subPane = "";
     if (fromBack) { try { history.pushState({ tunasSheet: 1 }, ""); } catch (e) {} }
     renderSheet(false); const r = $("shBody").querySelector(`[data-sub="${from}"]`); r && r.focus({ preventScroll: true }); return; }
-  sheetId = null; ED = null; subPane = ""; syncTabs();
+  if (sheetStack.length) { const p = sheetStack.pop(), from = sheetId;
+    if (fromBack) { try { history.pushState({ tunasSheet: 1 }, ""); } catch (e) {} }
+    sheetId = p; renderSheet(false); const r = $("shBody").querySelector(`[data-open="${from}"]`) || $("shClose"); r && r.focus({ preventScroll: true }); return; }
+  sheetId = null; ED = null; subPane = ""; sheetStack = []; syncTabs();
   if (!fromBack && history.state && history.state.tunasSheet) { try { history.back(); } catch (e) {} }
   $("scrim").classList.remove("show"); $("sheet").classList.remove("show"); if ($("welcome").hidden) document.body.classList.remove("locked");
   setTimeout(() => { if (!sheetId) { $("scrim").hidden = true; $("sheet").hidden = true; document.body.classList.remove("sheet-top"); } }, 320);
@@ -1325,7 +1330,7 @@ function countHTML(i, checked, tag, dayKey) {
     <span class="tm cnt-n" aria-hidden="true">${n} / ${i.goal}</span></button>${n > 0 ? `<button class="cnt-minus" type="button" data-cminus="${i.id}" aria-label="${esc(T("countMinus", i.t))}">−</button>` : ""}</div>`;
 }
 function sheetHead(icon, title, sub, st, color) {
-  const page = isPage(sheetId), root = page && TAB_PAGES.includes(sheetId) && !subPane;
+  const page = isPage(sheetId), root = page && ROOT_PAGES.includes(sheetId) && !subPane;
   const btn = page ? `<button class="x back" id="shClose" type="button" aria-label="${T("back")}" ${root ? "hidden" : ""}><span class="chev" aria-hidden="true"></span></button>`
     : `<button class="x" id="shClose" type="button" aria-label="${T("close")}">${I.x}</button>`;
   return `${page ? "" : '<div class="grab"></div>'}<div class="sh-row">${page ? btn : ""}<div class="sh-ico" style="background:var(${color || "--green"})">${I[icon] || I.star}</div><div><h2 id="shTitle">${title}</h2><p>${sub}</p></div>${page ? "" : btn}</div>` +
@@ -1337,7 +1342,8 @@ function sheetHead(icon, title, sub, st, color) {
 // tab bar moves between them. Their bigger groups open as sub-pages from a row or a tile, with a back arrow, instead
 // of folding open as dropdowns. Pages opened from a tab (packs, a day, Money, the editor...) are pages too, with a back
 // arrow. The sections of today's path stay bottom sheets: they are quick actions on top of Today.
-const TAB_PAGES = ["routine", "history", "me", "settings"];
+// ROOT_PAGES are the tabs themselves (no back arrow). SUB_PAGES are pages whose groups open as sub-pages from a row.
+const ROOT_PAGES = ["quests", "history", "me"], SUB_PAGES = ["routine", "history", "me", "settings"];
 const isPage = id => !!id && tabOf(id) !== "home";
 let subPane = ""; // the open sub-page of a tab page, "" = the page itself
 // A row that opens something: icon, title, one line of status and a chevron. o.sub opens a sub-page, o.attr anything else.
@@ -1377,6 +1383,7 @@ function starMeter(id, st) {
 function renderSheet(keep) {
   syncTabs();
   if (!sheetId) return;
+  if (sheetId === "quests") return renderQuestsPage(keep);
   if (sheetId === "settings") return renderSettings(keep);
   if (sheetId === "routine") return renderRoutinePage(keep);
   if (sheetId === "me") return renderMe(keep);
@@ -2446,8 +2453,33 @@ function shelfRowHTML() {
   const s = !rows.length ? T("shelfEmpty") : top.next ? T("shelfRow", esc(top.title), top.left, T("mastTier")[top.t + 1]) : T("shelfAllGold");
   return navRow({ sub: "medals", ico: medalSVG(Math.max(1, ...rows.map(r => r.t), 1)), t: T("shelfName"), s, tag: rows.length ? `${won} / ${rows.length}` : "", c: "gold" });
 }
+/* ================= Quests page ================= */
+// Everything you can win, in one place: today's 3 quests (one opens the chest), the starter trail while it runs, this
+// week's chest and the monthly challenge. Today keeps a one-line link to it.
+function renderQuestsPage(keep) {
+  const body = $("shBody"), top = keep ? body.scrollTop : 0, S = nowS || lastS || computeAll();
+  $("shHead").innerHTML = sheetHead("star", T("tabQuests"), T("questsSub"), null, "--gold");
+  body.innerHTML = `<section class="card qpage" aria-labelledby="qpT"><h3 class="qp-h" id="qpT">${T("dailyQuests")}</h3><div class="quests" id="quests"></div></section>
+    <section class="card trail" id="trail" aria-labelledby="trailT" hidden></section>
+    <section class="card qp-wc">${wchestRow()}</section>
+    <div class="card trail month" id="monthCard"></div>`;
+  renderQuests(S); renderTrail(S); renderMonth(); questSeen();
+  $("shClose").onclick = closeSheet;
+  if (keep) body.scrollTop = top;
+}
+// Tab dots mean "something new to see" and clear once you've looked. Quests: a quest won since you last opened Quests
+// today. Me: a badge or find you haven't seen on Me yet. Kept in store.seen like the other seen marks.
+function questDot() { const el = $("questDot"); if (!el) return; const k = dkey(routineDate()), w = renderQuests.won || 0, [sk, sn] = String(store.seen.qDot || "").split(":");
+  el.hidden = sheetId === "quests" || !(w > (sk === k ? +sn || 0 : 0)); }
+function questSeen() { const v = dkey(routineDate()) + ":" + (renderQuests.won || 0); if (store.seen.qDot !== v) { store.seen.qDot = v; save(); } questDot(); }
+function meDot(n) { const el = $("meDot"); if (!el) return; meDot.n = n;
+  if (typeof store.seen.meN !== "number") { store.seen.meN = n; save(); } // first run: what you have now isn't "new"
+  if (sheetId === "me" && n !== store.seen.meN) { store.seen.meN = n; save(); }
+  el.hidden = !(n > store.seen.meN); }
+
 function renderMe(keep) {
   const body = $("shBody"), top = keep ? body.scrollTop : 0, S = lastS || computeAll();
+  if (meDot.n != null) meDot(meDot.n);
   const got = BADGES.filter(b => b.test(S)), bTotal = badgesFor(S).length, today = dkey(routineDate());
   const SUB = {
     badges: { ico: "trophy", t: T("badges"), html: () => `<section class="me-trophy" aria-labelledby="trophyT"><div class="me-th"><h3 id="trophyT">${T("badges")}</h3><span>${got.length} / ${bTotal}</span></div>
@@ -2463,6 +2495,7 @@ function renderMe(keep) {
   else {
     $("shHead").innerHTML = sheetHead("star", T("tabMe"), T("meSub"), null, "--green");
     $("shHead").querySelector(".sh-ico").innerHTML = I.sprout;
+    $("shHead").querySelector(".sh-row").insertAdjacentHTML("beforeend", `<button class="x gear" type="button" data-open="settings" aria-label="${T("settings")}">${I.cog}</button>`);
     const stat = (ico, n, label) => `<div class="me-stat"><span class="me-n">${I[ico]}<b>${n}</b></span><span>${label}</span></div>`;
     const f = findsState(), book = bookFinds(f), owned = book.filter(x => findCount(f, x.id)).length, wBook = bookWear(f), wOpen = wBook.filter(x => wearOpen(x, wearOwned())).length;
     const newBadge = got.some(b => store.seen[b.id] === today), newFind = !!f.log[today];
@@ -2477,6 +2510,7 @@ function renderMe(keep) {
         ${growLine(S)}
       </div>
     </div>
+    ${navList("", [navRow({ attr: 'data-open="routine"', ico: "list", t: T("yourRoutine"), s: [CFG.label || T("custom"), T("rtCount", BLOCKS.length, BLOCKS.reduce((n, b) => n + b.items.length, 0), 0)].filter(x => x !== T("yourRoutine")).map(esc).join(" · ") })])}
     <div class="me-stats">
       ${stat("flame", S.streak, T("meStreak"))}${stat("trophy", S.bestStreak, T("meBest"))}
       ${stat("check", S.ticks, T("meTicks"))}${stat("star", S.perfectDays, T("mePerfect"))}
@@ -2643,15 +2677,17 @@ $("fileBackup").addEventListener("change", e => readFile(e.target, text => {
   restoreBackupText(text);
 }, LIMITS.lockedBytes));
 /* ================= Bottom navigation ================= */
-// Today, History, Badges and Settings are one tap away, even with a sheet open; the tab bar sits above sheets.
+// Four tabs: Today (what to do now), Quests (what you can win), Progress (how it's going) and Me (you, your stuff,
+// your routine and settings). They're one tap away, even with a sheet open; the tab bar sits above sheets.
 const ROUTINE_SHEETS = ["routine", "editor", "packs", "wosetup", "skinsetup"];
-const tabOf = id => !id ? "home" : id.startsWith("habit:") ? tabOf(parentSheet) : id === "history" || id.startsWith("day:") ? "history" : id === "me" || id === "money" ? "me"
-  : ROUTINE_SHEETS.includes(id) ? "routine" : id === "settings" || id.startsWith("lock:") ? "settings" : "home";
+const tabOf = id => !id ? "home" : id.startsWith("habit:") ? tabOf(parentOf()) : id === "quests" ? "quests" : id === "history" || id.startsWith("day:") ? "history"
+  : id === "me" || id === "money" || id === "settings" || id.startsWith("lock:") || ROUTINE_SHEETS.includes(id) ? "me" : "home";
 function syncTabs() {
   const cur = tabOf(sheetId);
   if (sheetId) { const pg = isPage(sheetId); $("sheet").classList.toggle("page", pg); document.body.classList.toggle("page-open", pg);
     $("sheet").setAttribute("aria-modal", String(!pg)); }
   document.querySelectorAll("#tabbar [data-tab]").forEach(b => { if (b.dataset.tab === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  questDot();
 }
 function goTab(tab) {
   if (sheetId === "editor" && ED && ED.dirty) return requestCloseEditor(); // unsaved edits ask first
@@ -2661,11 +2697,13 @@ function goTab(tab) {
   audio(); subPane = ""; if (tab === "settings" || tab === "routine") settingsPane = "";
   if (!sheetId) return openSheet(tab);
   // Switch the open sheet in place: no close-and-reopen animation, back button still closes it.
-  parentSheet = null; ED = null; lockedFile = null; sheetId = tab; renderSheet(false); $("shBody").scrollTop = 0;
+  sheetStack = []; ED = null; lockedFile = null; sheetId = tab; renderSheet(false); $("shBody").scrollTop = 0;
   const x = $("shClose"); x && x.focus({ preventScroll: true });
 }
 $("tabbar").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) goTab(b.dataset.tab); });
-["Home", "Routine", "History", "Me", "Settings"].forEach((k, n) => { $("tb" + k).innerHTML = I[["home", "list", "chart", "sprout", "cog"][n]]; });
+// A row or button that opens another page from inside this one (Me > Settings, Me > My routine); back returns here.
+$("sheet").addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o && sheetId) { audio(); openSheet(o.dataset.open); } });
+["Home", "Quests", "History", "Me"].forEach((k, n) => { $("tb" + k).innerHTML = I[["home", "star", "chart", "sprout"][n]]; });
 
 /* ================= Routine editor ================= */
 let ED = null, draftTimer = null;
@@ -3461,7 +3499,6 @@ function checkRecap() {
   const gap = quietBefore(today);
   if (gap >= BACK_GAP && !dayOK(y) && backNeed(d)) {
     backState().days[today] = gap; save(); const S = computeAll(), need = backNeed(d); lastS = S; renderQuests(S);
-    const qd = $("quests").closest("details"); if (qd) qd.open = true; // so the bonus row is in view
     return queueCele({ title: T("backTitle", firstName()), sub: T("backSub", need, XP.back), color: "sky", sound: "level", btn: T("backBtn"),
       tiles: [{ k: T("meBest"), v: S.bestStreak, i: "flame", c: "--orange" }, { k: T("tLevel"), v: S.level, i: "shield", c: "--sky" }, { k: T("bonus"), v: `+${XP.back}`, i: "bolt", c: "--gold" }] });
   }
@@ -3527,7 +3564,7 @@ function renderWeekSum() {
     ${wsBack === 1 && wchestLast() === "open" ? `<button class="btn wchest-btn" type="button" data-wchest>${I.chest}${T("wchestOpen")}</button>` : wsBack === 1 && wchestLast() === "done" ? `<p class="ws-line wc-done">${I.chest}${T("wchestDone")}</p>` : ""}
     ${s.active ? `<div class="tiles">${wsTiles(s).map(t => `<div class="tile" style="--c:var(${t.c})"><small>${t.k}</small><b>${t.i ? I[t.i] : ""}${t.v}</b></div>`).join("")}</div>${wsLines(s).map(l => `<p class="ws-line">${l}</p>`).join("")}` : `<p class="ws-line">${T("wsEmpty")}</p>`}${reflLine(mon) ? `<p class="ws-line ws-refl">${reflLine(mon)}</p>` : ""}`;
 }
-$("shBody").addEventListener("click", e => { const r = e.target.closest("[data-sub]"); if (r && TAB_PAGES.includes(sheetId)) { audio(); openSub(r.dataset.sub); } });
+$("shBody").addEventListener("click", e => { const r = e.target.closest("[data-sub]"); if (r && SUB_PAGES.includes(sheetId)) { audio(); openSub(r.dataset.sub); } });
 $("shBody").addEventListener("click", e => { if (e.target.closest("[data-wchest]")) { audio(); openWeekChest(); } });
 $("shBody").addEventListener("click", e => { const b = e.target.closest("[data-wsnav]"); if (!b || b.disabled) return; wsBack = Math.max(1, Math.min(52, wsBack + (+b.dataset.wsnav))); renderWeekSum(); });
 
@@ -4194,7 +4231,8 @@ function checkTrail(S) {
 // The card on Today: 7 stops, today's goal with a bar, and the next gift. After the last stop it shows for the rest of
 // that day, then goes away.
 function renderTrail(S) {
-  const el = $("trail"), t = trailState(), today = dkey(routineDate()), done = t ? t.won.length : 0;
+  const el = $("trail"); if (!el) return;
+  const t = trailState(), today = dkey(routineDate()), done = t ? t.won.length : 0;
   if (!t || (done >= TRAIL_LEN && t.won[TRAIL_LEN - 1] !== today)) { el.hidden = true; el.innerHTML = ""; return; }
   const d = routineDate(), wonToday = t.won.includes(today), pop = renderTrail.pop && homeVisible() && !reduced() ? renderTrail.pop : 0;
   if (homeVisible()) renderTrail.pop = 0;
@@ -4449,9 +4487,11 @@ function refresh(keepSheet) {
 function toggleSound() { soundOn = !soundOn; try { localStorage.setItem(SND_KEY, soundOn ? "on" : "off"); } catch (e) {} if (soundOn) { audio(); sfx("ding"); } renderTop(lastS || computeAll()); }
 $("stSnd").onclick = toggleSound;
 // The top-bar numbers explain themselves on tap (title tooltips never show on phones).
-$("stStreak").onclick = () => { const S = lastS || computeAll(); toast(T("statStreak", S.streak) + (shieldState().held.length ? " " + T("shieldHave", shieldState().held.length) : ""), "flame", 3500); };
-$("stXP").onclick = () => { const S = lastS || computeAll(); toast(T("statXP", S.todayXP, S.xp), "bolt", 3500); };
-$("stLv").onclick = () => { const S = lastS || computeAll(); toast(T("statLv", S.L.n, esc(titleOf(S.L.n)), S.L.span - S.L.cur), "shield", 3500); };
+// The top stats are links: the streak opens Progress, today's XP opens Quests (where XP is won), the level opens Me.
+$("stStreak").onclick = () => goTab("history");
+$("stXP").onclick = () => goTab("quests");
+$("stLv").onclick = () => goTab("me");
+$("questFold").onclick = () => goTab("quests");
 // Clearing today's ticks lives in Routine > Start over, away from the Today screen, with a confirm and Undo.
 function clearTodayTicks() {
   const k = dkey(routineDate()), was = { d: store.days[k], c: store.counts[k] };
