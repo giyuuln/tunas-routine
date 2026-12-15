@@ -283,7 +283,7 @@ function moneyDayLabel(k, n) {
 function moneySheetOpen(editId) {
   const k = MN.month, cur = moneyCur(), cats = moneyCatOrder();
   const ed = editId ? ((moneyState().m[k] || {}).x || []).find(x => x.id === editId) : null; if (editId && !ed) return;
-  MN.adding = ed ? { day: ed.d, more: true, id: ed.id, note: ed.n } : { day: moneyDefaultDay(k), more: false };
+  MN.adding = ed ? { day: ed.d, more: false, id: ed.id, note: ed.n, fresh: true } : { day: moneyDefaultDay(k), more: false };
   if (ed) MN.cat = ed.c;
   if (!cats.some(c => c.id === MN.cat)) MN.cat = cats[0].id;
   let el = mnSheet(); if (!el) { el = document.createElement("div"); el.id = "mnSheet"; el.className = "mn-sheet-wrap"; document.body.appendChild(el); }
@@ -291,9 +291,10 @@ function moneySheetOpen(editId) {
     <div class="mn-sheet" role="dialog" aria-modal="true" aria-labelledby="mnsT">
       <div class="mn-sheet-h"><h3 id="mnsT">${T(ed ? "mnEditT" : "mnAddT")}</h3><button class="x" type="button" data-mns="close" aria-label="${T("close")}">${I.x}</button></div>
       <div class="mn-amt big"><span class="mn-sym" aria-hidden="true">${esc(moneySym(cur))}</span><label class="sr" for="mnAmt">${T("mnAmt")}</label>
-        <input class="field" id="mnAmt" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${T("mnAmtPh2")}" value="${ed ? esc(moneyPlain(ed.a)) : ""}"></div>
+        <input class="field" id="mnAmt" inputmode="none" enterkeyhint="done" autocomplete="off" placeholder="${moneyDigits(cur) ? "0.00" : "0"}" value="${ed ? esc(moneyPlain(ed.a)) : ""}"></div>
       <div class="mn-grid" role="group" aria-label="${T("mnCat")}">${cats.map(c => `<button type="button" class="mn-tile" data-mncat="${c.id}" aria-pressed="${MN.cat === c.id}" style="--c:var(${c.c})"><span aria-hidden="true">${I[c.i]}</span><b>${esc(moneyCatName(c.id))}</b><i class="mn-tick" aria-hidden="true">${I.check}</i></button>`).join("")}</div>
       <div class="mn-more" id="mnMore">${moneyMoreHTML(k)}</div>
+      ${moneyPadHTML(cur)}
       <button class="btn mn-save" type="button" data-mns="save"${ed ? "" : " disabled"}>${T("mnSave")}</button>
       ${ed ? `<button class="linkish mn-sheet-del" type="button" data-mns="del">${I.x}${T("mnDelBtn")}</button>` : ""}
     </div>`;
@@ -302,10 +303,25 @@ function moneySheetOpen(editId) {
 }
 function moneyMoreHTML(k) {
   const A = MN.adding; if (!A) return "";
-  if (!A.more) return `<button class="linkish mn-more-b" type="button" data-mns="more">${esc(moneyDayLabel(k, A.day))} · ${T("mnAddNote")}</button>`;
+  // Folded to one line until tapped (also when fixing a spend), so the sheet and its Save fit on small phones.
+  if (!A.more) return `<button class="linkish mn-more-b" type="button" data-mns="more">${esc(moneyDayLabel(k, A.day))} · ${A.note ? esc(A.note) : T("mnAddNote")}</button>`;
   const days = Array.from({ length: k === moneyKey(new Date()) ? new Date().getDate() : moneyDays(k) }, (_, i) => i + 1).reverse();
   return `<label class="mn-lab" for="mnDay">${T("mnDay")}</label><select class="field" id="mnDay">${days.map(n => `<option value="${n}"${n === A.day ? " selected" : ""}>${esc(moneyDayLabel(k, n))}</option>`).join("")}</select>
     <label class="sr" for="mnNote">${T("mnNotePh")}</label><input class="field" id="mnNote" maxlength="${MONEY_NOTE}" enterkeyhint="done" autocomplete="off" placeholder="${T("mnNotePh")}" value="${esc(A.note || "")}">`;
+}
+// The sheet's own number pad: the phone keyboard stays closed for the amount (the field uses inputmode="none"), so the
+// whole sheet stays on screen. A physical keyboard still types into the field. Currencies without cents get 000 instead of a dot.
+function moneyPadHTML(cur) {
+  const last = moneyDigits(cur) ? "." : "000", keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", last, "0", "back"];
+  return `<div class="mn-pad" role="group" aria-label="${T("mnAmt")}">${keys.map(k => `<button type="button" class="mn-key${k === "back" ? " back" : ""}" data-mnk="${k}"${k === "back" ? ` aria-label="${T("mnBack")}"` : ""}>${k === "back" ? I.backspace : k}</button>`).join("")}</div>`;
+}
+function moneyPadKey(k) {
+  const f = $("mnAmt"); if (!f) return; const cur = moneyCur(), dg = moneyDigits(cur);
+  let v = MN.adding && MN.adding.fresh ? "" : f.value; if (MN.adding) MN.adding.fresh = false; // editing: the first key replaces the old amount
+  if (k === "back") v = v.slice(0, -1);
+  else if (k === ".") { if (!v.includes(".") && dg) v = (v || "0") + "."; }
+  else { const dec = v.split(".")[1]; if (dec != null && dec.length >= dg) return; if (v.replace(/\D/g, "").length + k.length > 12) return; v = v === "0" && k !== "000" ? k : v + k; if (/^0+$/.test(v)) v = "0"; }
+  f.value = v; buzz(5); moneySheetSync();
 }
 function moneySheetClose() {
   const el = mnSheet(); if (!el || !MN.adding) return; MN.adding = null;
@@ -322,7 +338,7 @@ function moneyAdd() {
   if (mo.x.length >= MONEY_ITEMS) return void toast(T("mnFull", MONEY_ITEMS), "x");
   const dayEl = $("mnDay"), noteEl = $("mnNote");
   const d = Math.min(moneyDays(k), Math.max(1, dayEl ? +dayEl.value || 1 : MN.adding ? MN.adding.day : moneyDefaultDay(k)));
-  const n = noteEl ? noteEl.value.trim().slice(0, MONEY_NOTE) : "", editId = MN.adding && MN.adding.id;
+  const n = noteEl ? noteEl.value.trim().slice(0, MONEY_NOTE) : (MN.adding && MN.adding.note) || "", editId = MN.adding && MN.adding.id;
   if (editId) { // fixing a spend: change it in place, keep its id
     const x = mo.x.find(y => y.id === editId); if (!x) return moneySheetClose();
     const was = { ...x }; Object.assign(x, { a, c: MN.cat, n, d });
@@ -382,6 +398,7 @@ $("shBody").addEventListener("input", e => { if (sheetId === "money" && e.target
 // The add sheet sits outside the page (on body), so it has its own listeners.
 document.addEventListener("click", e => {
   const el = mnSheet(); if (!el || !MN.adding || !el.contains(e.target)) return;
+  const kp = e.target.closest("[data-mnk]"); if (kp) return moneyPadKey(kp.dataset.mnk);
   const c = e.target.closest("[data-mncat]");
   if (c) { MN.cat = c.dataset.mncat; buzz(8); el.querySelectorAll("[data-mncat]").forEach(b => b.setAttribute("aria-pressed", b === c)); const f = $("mnAmt"); if (f && !f.value) f.focus({ preventScroll: true }); return; }
   const b = e.target.closest("[data-mns]"); if (!b) return;
@@ -391,7 +408,11 @@ document.addEventListener("click", e => {
   if (a === "del") { const id = MN.adding && MN.adding.id; moneySheetClose(); if (id) moneyDelete(id); return; }
   if (a === "more") { MN.adding.more = true; $("mnMore").innerHTML = moneyMoreHTML(MN.month); const n = $("mnNote"); n && n.focus({ preventScroll: true }); }
 });
-document.addEventListener("input", e => { if (MN.adding && e.target.id === "mnAmt") moneySheetSync(); });
+document.addEventListener("input", e => { if (MN.adding && e.target.id === "mnAmt") { MN.adding.fresh = false; moneySheetSync(); } });
+// When the phone keyboard is open for the note, lift the sheet above it (phones that overlay the keyboard instead of
+// shrinking the page, like iPhone). Chrome on Android shrinks the page itself (interactive-widget=resizes-content).
+if (window.visualViewport) { const kb = () => { const el = mnSheet(); if (!el) return; const v = visualViewport, gap = Math.max(0, window.innerHeight - v.height - v.offsetTop);
+  el.style.setProperty("--kb", gap + "px"); }; visualViewport.addEventListener("resize", kb); visualViewport.addEventListener("scroll", kb); }
 document.addEventListener("change", e => { if (MN.adding && e.target.id === "mnDay") MN.adding.day = +e.target.value || MN.adding.day; });
 document.addEventListener("keydown", e => {
   if (!MN.adding) return;

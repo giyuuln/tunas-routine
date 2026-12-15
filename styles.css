@@ -1765,7 +1765,7 @@ span.mn-sym{cursor:default;box-shadow:none}
 .mn-add-btn svg{width:22px;height:22px;fill:currentColor}
 .mn-sheet-wrap{position:fixed;inset:0;z-index:66}
 .mn-sheet-scrim{position:absolute;inset:0;background:rgba(10,20,28,.45);opacity:0;transition:opacity .2s}
-.mn-sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:92dvh;overflow:auto;display:flex;flex-direction:column;gap:var(--sp-3);
+.mn-sheet{position:absolute;left:0;right:0;bottom:var(--kb,0px);max-width:560px;margin:0 auto;max-height:calc(92dvh - var(--kb,0px));overflow:auto;display:flex;flex-direction:column;gap:var(--sp-3);
   padding:var(--sp-4) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom,0px));background:var(--bg);border-radius:var(--r-lg) var(--r-lg) 0 0;transform:translateY(100%);transition:transform .22s ease-out}
 .mn-sheet-wrap.show .mn-sheet-scrim{opacity:1} .mn-sheet-wrap.show .mn-sheet{transform:none}
 @media (prefers-reduced-motion:reduce){.mn-sheet,.mn-sheet-scrim{transition:none}}
@@ -1799,3 +1799,14 @@ span.mn-sym{cursor:default;box-shadow:none}
 .mn-list .mn-day li{padding:0}
 .mn-sheet-del{align-self:center;display:inline-flex;align-items:center;gap:6px;color:var(--danger-ink);padding-block:var(--sp-2)}
 .mn-sheet-del svg{width:16px;height:16px;fill:currentColor}
+
+/* Money sheet's own number pad: 3 x 4 keys, so the phone keyboard never covers the sheet. Compact tiles keep it all on screen. */
+.mn-sheet{gap:var(--sp-2)}
+.mn-amt.big .field{font-size:var(--fs-2xl);min-height:56px;caret-color:var(--green-ink)}
+.mn-tile{min-height:60px;padding:6px 4px;gap:2px} .mn-tile span svg{width:24px;height:24px}
+.mn-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mn-key{min-height:48px;border-radius:var(--r-md);border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-family:var(--display);font-weight:700;font-size:var(--fs-xl);font-variant-numeric:tabular-nums;cursor:pointer;box-shadow:0 3px 0 var(--line);display:grid;place-items:center;touch-action:manipulation}
+.mn-key:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.mn-key.back svg{width:24px;height:24px;fill:var(--muted)}
+.mn-key:focus-visible{outline:3px solid var(--green-ink);outline-offset:2px}
+.mn-save{position:sticky;bottom:0;z-index:1;box-shadow:0 -8px 12px var(--bg),0 4px 0 var(--green-d)}
