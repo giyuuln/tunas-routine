@@ -1671,3 +1671,37 @@ p.wo-say{display:block}
 /* Settings gear in Me's header: same size and look as the back arrow on other pages. */
 .sh-row .x.gear{margin-left:auto}
 .sh-row .x.gear svg{width:22px;height:22px;fill:var(--ink)}
+
+/* ================= Today and Quests polish ================= */
+/* Top bar: three equal stat chips (streak, XP, level), each a link to its page. */
+.top .stat{flex:1}
+/* Path card: title row with a small edit pencil; extra room under it so the habits and the other cards read as two zones. */
+.lv-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.lv-edit{flex:none;width:44px;height:44px;margin:-8px -6px -8px 0;display:grid;place-items:center;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);cursor:pointer}
+.lv-edit svg{width:20px;height:20px;fill:currentColor}
+.lv-edit:focus-visible{outline:3px solid var(--green-ink);outline-offset:-3px}
+.levels{margin-bottom:10px}
+/* One extra card at a time on Today; the rest wait their turn. */
+.card.wait{display:none}
+/* Daily quests link on Today: a slim gold row, because it's about rewards. */
+.qfold.row-link{background:var(--gold-soft);border-color:var(--gold);box-shadow:none}
+.qfold.row-link .ri{background:var(--card)} .qfold.row-link .ri svg{fill:var(--gold-ink)}
+/* Assistant lines: the app's icons, one size, coloured by meaning. */
+.as-list .as-li{display:grid;place-items:center;height:20px}
+.as-list .as-li svg{width:18px;height:18px;fill:var(--green-ink)}
+.as-list .as-li.orange svg{fill:var(--orange)} .as-list .as-li.gold svg{fill:var(--gold-d)}
+/* Quests page: finished quests fade a little; an all-done line on top. */
+.quest.won .q-main{opacity:.7}
+.q-alldone{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-2) 0;padding:var(--sp-3);border-radius:var(--r-md);background:var(--green-soft);color:var(--green-ink);font-weight:var(--fw-strong);font-size:var(--fs-sm)}
+.q-alldone svg{flex:none;width:20px;height:20px;fill:currentColor}
+/* Weekly chest card: title and one line, one big count, big pips. */
+.wc-top{display:flex;align-items:center;gap:var(--sp-3)}
+.wc-top>svg{flex:none;width:32px;height:32px;fill:var(--epic)}
+.wc-top>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wc-top b{font-family:var(--display);font-weight:700;font-size:var(--fs-lg)}
+.wc-top small{font-size:var(--fs-sm);color:var(--muted);font-weight:var(--fw-body);line-height:1.35}
+.wc-n{flex:none;font-weight:var(--fw-heavy);font-size:var(--fs-2xl);color:var(--epic-ink);font-variant-numeric:tabular-nums;line-height:1}
+.wc-n small{font-size:var(--fs-md);color:var(--muted)}
+.wc-pips.big{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
+.wc-pips.big i{flex:1;width:auto;height:10px;border-radius:var(--r-full);background:var(--line)}
+.wc-pips.big i.on{background:var(--epic)}
