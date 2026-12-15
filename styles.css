@@ -312,6 +312,8 @@ textarea.field{min-height:140px;font-family:ui-monospace,monospace;font-size:12.
 .rest-row.in-sheet{border-top:0;padding-top:0}
 .rest-row span{flex:1;min-width:180px} .rest-row b{color:var(--sky-d)}
 .day.rest i{background:var(--sky-soft)} .day.rest i svg{fill:var(--sky);width:18px;height:18px}
+.day.light i{background:var(--green-soft)} .day.light i svg{fill:var(--green);width:18px;height:18px}
+.rest-row.light-row + .rest-row{border-top:0;padding-top:6px}
 /* History calendar */
 .hist{padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px}
 .h-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -332,12 +334,13 @@ textarea.field{min-height:140px;font-family:ui-monospace,monospace;font-size:12.
 .hc.full{background:var(--orange);border-color:var(--orange-d);color:var(--on-bright)}
 .hc.perfect{background:var(--gold);border-color:var(--gold-d);color:var(--on-gold)}
 .hc.rest{background:var(--sky-soft);border-color:var(--sky);color:var(--sky-d)}
+.hc.light{background:var(--green-soft);border-color:var(--green);color:var(--green-ink)}
 .hc.today{box-shadow:0 0 0 3px var(--green)}
 .hc.future{opacity:.35;cursor:default}
 .h-foot{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
 .h-foot span{display:inline-flex;align-items:center;gap:5px}
 .lg{width:12px;height:12px;border-radius:4px;display:inline-block;border:2px solid var(--line)}
-.lg.perfect{background:var(--gold);border-color:var(--gold-d)} .lg.full{background:var(--orange);border-color:var(--orange-d)} .lg.part{background:var(--gold-soft);border-color:var(--gold)} .lg.rest{background:var(--sky-soft);border-color:var(--sky)}
+.lg.perfect{background:var(--gold);border-color:var(--gold-d)} .lg.full{background:var(--orange);border-color:var(--orange-d)} .lg.part{background:var(--gold-soft);border-color:var(--gold)} .lg.rest{background:var(--sky-soft);border-color:var(--sky)} .lg.light{background:var(--green-soft);border-color:var(--green)}
 /* Per-habit stats */
 .sheet .task{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .hs-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
