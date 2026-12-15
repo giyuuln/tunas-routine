@@ -1198,7 +1198,13 @@ function renderStreak(S) {
   for (let k = 6; k >= 0; k--) { const x = new Date(d); x.setDate(x.getDate() - k); const r = ratio(x), rst = isRest(x), lit = lightSaved(x), shd = !rst && !lit && r < .8 && isShielded(x);
     days += `<div class="day${k === 0 ? " today" : ""}${rst ? " rest" : lit ? " light" : shd ? " shielded" : r >= .8 ? " full" : r > 0 ? " part" : ""}" title="${rst ? T("lgRest") : lit ? T("lgLight") : shd ? T("lgShield") : Math.round(r*100) + "%"}"><i>${rst ? I.moon : lit ? I.feather : shd ? SHIELD_ICO : I.flame}</i><span>${x.toLocaleDateString(locale(), { weekday: "short" }).slice(0, 2)}</span></div>`; }
   const el = $("streakCard"); if (!el) return;
-  el.innerHTML = `<div class="streak-top"><svg class="big-flame${S.streak ? "" : " off"}" viewBox="0 0 24 24"><path d="${I.flame.match(/d="([^"]+)"/)[1]}"/></svg><div><b>${T("streakDays", S.streak)}</b><span>${isLight(d) ? T(S.streak ? "streakKeepLight" : "streakStartLight") : S.streak ? T("streakKeep") : T("streakStart")} · ${T("best", S.bestStreak)}</span></div></div><div class="week">${days}</div>${shieldRow()}${restRow(d)}${sinceHTML()}`;
+  el.innerHTML = `<div class="streak-top"><svg class="big-flame${S.streak ? "" : " off"}" viewBox="0 0 24 24"><path d="${I.flame.match(/d="([^"]+)"/)[1]}"/></svg><div><b>${T("streakDays", S.streak)}</b><span>${isLight(d) ? T(S.streak ? "streakKeepLight" : "streakStartLight") : S.streak ? T("streakKeep") : T("streakStart")} · ${T("best", S.bestStreak)}</span></div></div><div class="week">${days}</div>${protectRowHTML(d)}${sinceHTML()}`;
+}
+// Shields, the light day and rest days live on their own sub-page, one row away from the streak.
+function protectRowHTML(d) {
+  const tag = isRest(d) ? T("lgRest") : isLight(d) ? T("lgLight") : "";
+  return `<div class="protect-row">${navRow({ sub: "protect", ico: "shield", t: T("protectTitle"), c: "info", tag,
+    s: T("protectRow", shieldState().held.length, Math.max(0, LIGHT_PER_WEEK - lightsInWeek(d)), Math.max(0, REST_PER_MONTH - restsInMonth(d))) })}</div>`;
 }
 // Rest and light day taps on the streak card go through the sheet's own click handler (see data-restday below).
 
@@ -1251,7 +1257,11 @@ function guideHTML() {
 }
 function renderProgressSheet(kind, keep) {
   const body = $("shBody"), top = keep ? body.scrollTop : 0, S = nowS || lastS || computeAll();
-  if (kind === "history") {
+  if (kind === "history" && subPane === "protect") {
+    const d = routineDate();
+    $("shHead").innerHTML = subHead("shield", T("protectTitle"), T("tabProgress"));
+    body.innerHTML = `<div class="note">${T("protectHelp")}</div><div class="card streak-card protect-card">${shieldRow()}${restRow(d)}</div>`;
+  } else if (kind === "history") {
     $("shHead").innerHTML = sheetHead("cal", T("tabProgress"), T("histSub"), null, "--green"); $("shHead").querySelector(".sh-ico").innerHTML = I.chart;
     body.innerHTML = `<div class="card streak-card" id="streakCard"></div><div class="card hist wsum" id="wsum"></div><div class="card hist" id="hist"></div>${recordsHTML(S)}${habitListHTML()}`;
     renderStreak(S); renderWeekSum(); renderHistory();
@@ -1275,7 +1285,7 @@ function openSheet(id) {
   // A page opened from inside another goes back to it: a day from Progress, a locked backup from Settings, packs from
   // Routine, Money, Settings and Routine from Me. Pages can nest (Me > Routine > Packs), so this is a stack.
   const child = !!sheetId && ((sheetId === "history" && id.startsWith("day:")) || (sheetId === "settings" && id.startsWith("lock:"))
-    || (sheetId === "routine" && ["packs", "wosetup", "skinsetup"].includes(id)) || (sheetId === "me" && ["money", "settings", "routine"].includes(id)) || id.startsWith("habit:"));
+    || (sheetId === "routine" && ["packs", "wosetup", "skinsetup"].includes(id)) || (sheetId === "me" && ["money", "settings", "routine"].includes(id)) || (sheetId === "settings" && id === "routine") || id.startsWith("habit:"));
   if (child) sheetStack.push(sheetId); else { sheetStack = []; lastFocus = document.activeElement; }
   // Restoring a backup from the welcome screen opens a sheet on top of it.
   document.body.classList.toggle("sheet-top", !$("welcome").hidden);
@@ -2334,7 +2344,7 @@ function renderSettings(keep) {
   const body = $("shBody"), top = keep ? body.scrollTop : 0;
   const bAge = backupAge(), due = needsBackup(), errN = errCount();
   const SUB = {
-    display: { ico: "sun", t: T("display"), html: () => `<div class="set-group"><p>${T("displayHelp")}</p>
+    display: { ico: "sun", t: T("display"), html: () => `<div class="set-group"><h3>${T("tunasColour")}</h3><p>${T("themeHelp")}</p>${themePicker()}</div><div class="set-group"><p>${T("displayHelp")}</p>
       <b class="look-sub">${T("lookStyle")}</b>${segLook("style", STYLES, T("lookStyle"))}
       <b class="look-sub">${T("appearance")}</b>${segLook("mode", MODES, T("appearance"))}
       <b class="look-sub">${T("textSize")}</b>${segLook("text", TEXTS, T("textSize"))}</div>` },
@@ -2344,13 +2354,15 @@ function renderSettings(keep) {
         <button class="btn ghost small danger-ghost" type="button" data-act="restore">${T("restoreBackup")}</button></div>
       <p>${T(IOS ? "copyHelpIOS" : "copyHelp")}</p>
       <div class="row"><button class="btn ghost small" type="button" data-act="copyData">${T("copyData")}</button><button class="btn ghost small" type="button" data-act="pasteData">${T("pasteData")}</button></div></div>` },
-    share: { ico: "share", t: T("share"), html: () => `<div class="set-group"><p>${T("shareHelp")}</p><div class="row"><button class="btn small" type="button" data-act="share">${T("shareBtn")}</button></div></div>` },
+    share: { ico: "share", t: T("share"), html: () => `<div class="set-group"><h3>${T("shareTunasH")}</h3><p>${T("shareHelp")}</p><div class="row"><button class="btn small" type="button" data-act="share">${T("shareBtn")}</button></div></div>
+      ${navList(T("shareRtH"), [navRow({ attr: 'data-open="routine" data-open-sub="sharert"', ico: "share", t: T("shrTitle"), s: T("shrRow"), c: "pink" })])}` },
     errlog: { ico: "warn", t: T("errLog"), html: () => `<div class="set-group"><p>${T("errLogHelp")}</p>${errLogHTML()}</div>` },
     assistant: { ico: "sprout", t: T("asName"), html: () => typeof asstSettingsHTML === "function" ? asstSettingsHTML() : "" },
     rain: { ico: "rain", t: T("wxTitle"), html: () => typeof wxSettingsHTML === "function" ? wxSettingsHTML() : "" },
     cloud: { ico: "cloud", t: T("clTitle"), html: () => typeof cloudSettingsHTML === "function" ? cloudSettingsHTML() : "" },
     about: { ico: "info", t: T("about"), html: () => { readBuild(); return `<div class="set-group"><p>${T("aboutText")}</p><p class="ver">v${APP_VERSION} · <span id="swBuild">${esc(swBuild)}</span></p>
-      <div class="row"><button class="btn ghost small" type="button" data-act="checkUpdate"${updBusy ? " disabled" : ""}>${updBusy ? T("updChecking") : T("updCheck")}</button></div></div>`; } },
+      <div class="row"><button class="btn ghost small" type="button" data-act="checkUpdate"${updBusy ? " disabled" : ""}>${updBusy ? T("updChecking") : T("updCheck")}</button></div></div>
+      <div class="set-group"><h3>${T("errLog")}</h3><p>${T("errLogHelp")}</p>${errLogHTML()}</div>`; } },
   };
   const sp = SUB[subPane];
   if (sp) { $("shHead").innerHTML = subHead(sp.ico, sp.t, T("settings")); body.innerHTML = sp.html(); }
@@ -2358,18 +2370,16 @@ function renderSettings(keep) {
     $("shHead").innerHTML = sheetHead("cog", T("settings"), T("setSub"), null, "--green");
     $("shHead").querySelector(".sh-ico").innerHTML = I.cog;
     body.innerHTML = `
-    <div class="set-group"><h3>${T("language")}</h3>${segLang("langSeg")}</div>
-    <div class="set-group"><div class="sw-row"><div><h3>${T("sound")}</h3><p>${T("soundHelp")}</p></div>
-      <button class="toggle" type="button" role="switch" aria-checked="${soundOn}" data-act="sound" aria-label="${T("sound")}"><i></i></button></div></div>
-    ${navList(T("setMore"), [
-      navRow({ sub: "display", ico: "sun", t: T("display"), s: `${T("look_" + LOOK.style)} · ${T("look_" + LOOK.mode)} · ${T("look_" + LOOK.text)}`, c: "gold" }),
-      navRow({ sub: "backup", ico: "down", t: T("backup"), s: T("lastBackup", bAge), c: "info", tag: due ? T("rowDue") : "" }),
-      ...(typeof cloudReady === "function" && cloudReady() ? [navRow({ sub: "cloud", ico: "cloud", t: T("clTitle"), s: cloudRowText(), c: "info", tag: cloudRowTag() })] : []),
-      navRow({ sub: "assistant", ico: "sprout", t: T("asName"), s: store.asstOff ? T("wxRowOff") : T("asRowOn"), c: "green" }),
-      navRow({ sub: "rain", ico: "rain", t: T("wxTitle"), s: store.wxOn ? T("wxRowOn") : T("wxRowOff"), c: "info" }),
-      navRow({ sub: "share", ico: "share", t: T("share"), s: T("shareRow"), c: "pink" }),
-      navRow({ sub: "errlog", ico: "warn", t: T("errLog"), s: errN ? T("errRow", errN) : T("errLogEmpty"), c: "warn" }),
-      navRow({ sub: "about", ico: "info", t: T("about"), s: `v${APP_VERSION}`, c: "muted" })])}`;
+    <section class="nav-list"><h3 class="nl-h">${T("setGeneral")}</h3><div class="set-group set-general"><h3>${T("language")}</h3>${segLang("langSeg")}
+      <div class="sw-row"><div><h3>${T("sound")}</h3><p>${T("soundHelp")}</p></div>
+      <button class="toggle" type="button" role="switch" aria-checked="${soundOn}" data-act="sound" aria-label="${T("sound")}"><i></i></button></div></div></section>
+    ${navList(T("appearance"), [navRow({ sub: "display", ico: "sun", t: T("display"), s: `${T("look_" + LOOK.style)} · ${T("look_" + LOOK.mode)} · ${T("look_" + LOOK.text)}` })])}
+    ${navList(T("setData"), [navRow({ sub: "backup", ico: "down", t: T("backup"), s: T("lastBackup", bAge), tag: due ? T("rowDue") : "" }),
+      ...(typeof cloudReady === "function" && cloudReady() ? [navRow({ sub: "cloud", ico: "cloud", t: T("clTitle"), s: cloudRowText(), tag: cloudRowTag() })] : [])])}
+    ${navList(T("setHelpers"), [navRow({ sub: "assistant", ico: "sprout", t: T("asName"), s: store.asstOff ? T("wxRowOff") : T("asRowOn") }),
+      navRow({ sub: "rain", ico: "rain", t: T("wxTitle"), s: store.wxOn ? T("wxRowOn") : T("wxRowOff") })])}
+    ${navList(T("setOther"), [navRow({ sub: "share", ico: "share", t: T("share"), s: T("shareRow2") }),
+      navRow({ sub: "about", ico: "info", t: T("about"), s: `v${APP_VERSION}`, c: errN ? "warn" : "green", tag: errN ? T("errRow", errN) : "" })])}`;
   }
   $("shClose").onclick = closeSheet;
   if (keep) body.scrollTop = top;
@@ -2431,14 +2441,14 @@ function renderRoutinePage(keep) {
         <button class="toggle" type="button" role="switch" aria-checked="${CFG.showWorkouts !== false}" data-act="toggleWo" aria-label="${T("showWo")}"><i></i></button></div>
     </div>
     ${navList(T("rtManage"), [
-      navRow({ sub: "week", ico: "cal", t: T("yourWeek"), s: A ? T("weekSummary", off || T("none")) : T("weekNone"), c: "info" }),
-      navRow({ sub: "ramadan", ico: "moon", t: T("ramTitle"), s: ramRow(), c: "gold" }),
+      navRow({ sub: "week", ico: "cal", t: T("yourWeek"), s: A ? T("weekSummary", off || T("none")) : T("weekNone") }),
+      navRow({ sub: "ramadan", ico: "moon", t: T("ramTitle"), s: ramRow() }),
       navRow({ sub: "packs", ico: "sprout", t: T("packsTitle"), s: nPacks ? T("packsRow", nPacks) : T("packsRowNone") }),
-      navRow({ sub: "reminders", ico: "bell", t: T("reminders"), s: T("remCount", added, L.length), c: "gold" }),
-      navRow({ sub: "guide", ico: "book", t: esc((g && g.title) || T("guide")), s: T("guideRow"), c: "pink" }),
-      navRow({ sub: "sharert", ico: "share", t: T("shrTitle"), s: T("shrRow"), c: "pink" }),
-      navRow({ sub: "file", ico: "file", t: T("fileTitle"), s: T("fileRow"), c: "muted" })])}
-    ${navList(T("rtStartOver"), [navRow({ attr: 'data-act="clearDay"', ico: "x", t: T("clearToday"), s: T("clearTodayHelp"), c: "danger", cls: "danger" }), navRow({ attr: 'data-act="template"', ico: "plus", t: T("newTemplate"), s: T("rtStartOverHelp"), c: "danger", cls: "danger" })])}`;
+      navRow({ sub: "reminders", ico: "bell", t: T("reminders"), s: T("remCount", added, L.length) }),
+      navRow({ sub: "guide", ico: "book", t: esc((g && g.title) || T("guide")), s: T("guideRow") }),
+      navRow({ sub: "sharert", ico: "share", t: T("shrTitle"), s: T("shrRow") }),
+      navRow({ sub: "file", ico: "file", t: T("fileTitle"), s: T("fileRow") })])}
+    ${navList(T("rtDanger"), [navRow({ attr: 'data-act="clearDay"', ico: "x", t: T("clearToday"), s: T("clearTodayHelp"), c: "danger", cls: "danger" }), navRow({ attr: 'data-act="template"', ico: "plus", t: T("newTemplate"), s: T("rtStartOverHelp"), c: "danger", cls: "danger" })]).replace('class="nav-list"', 'class="nav-list danger-zone"')}`;
   }
   body.querySelectorAll("[data-eve]").forEach(f => f.addEventListener("change", () => { const m = tm(f.value, null); if (m == null) return;
     eveState().at = Math.min(EVE_MAX, Math.max(EVE_MIN, m)); save(); renderEve(); renderSheet(true); }));
@@ -2495,6 +2505,8 @@ function renderMe(keep) {
     year: { ico: "cal", t: T("yrName"), html: yearHTML },
     medals: { ico: "trophy", t: T("shelfName"), html: medalShelfHTML, art: () => medalSVG(3) },
     garden: { ico: "flower", t: T("gdName"), html: gardenHTML },
+    stats: { ico: "chart", t: T("moreStats"), html: () => { const stat = (ico, n, label) => `<div class="me-stat"><span class="me-n">${I[ico]}<b>${n}</b></span><span>${label}</span></div>`;
+      return `<div class="me-stats">${stat("flame", S.streak, T("meStreak"))}${stat("trophy", S.bestStreak, T("meBest"))}${stat("check", S.ticks, T("meTicks"))}${stat("star", S.perfectDays, T("mePerfect"))}${stat("dumb", S.workouts, T("meWorkouts"))}${stat("bolt", S.prs, T("mePRs"))}</div>`; } },
   };
   const sp = SUB[subPane];
   if (sp) { $("shHead").innerHTML = subHead(sp.ico, sp.t, T("tabMe")); if (sp.art) $("shHead").querySelector(".sh-ico").innerHTML = sp.art(); body.innerHTML = sp.html(); }
@@ -2517,19 +2529,16 @@ function renderMe(keep) {
       </div>
     </div>
     ${navList("", [navRow({ attr: 'data-open="routine"', ico: "list", t: T("yourRoutine"), s: [CFG.label || T("custom"), T("rtCount", BLOCKS.length, BLOCKS.reduce((n, b) => n + b.items.length, 0), 0)].filter(x => x !== T("yourRoutine")).map(esc).join(" · ") })])}
-    <div class="me-stats">
-      ${stat("flame", S.streak, T("meStreak"))}${stat("trophy", S.bestStreak, T("meBest"))}
-      ${stat("check", S.ticks, T("meTicks"))}${stat("star", S.perfectDays, T("mePerfect"))}
-      ${stat("dumb", S.workouts, T("meWorkouts"))}${stat("bolt", S.prs, T("mePRs"))}
-    </div>
     <section class="nav-list"><h3 class="nl-h">${T("meCollection")}</h3><div class="tile-grid">
       ${navTile({ sub: "badges", ico: "trophy", t: T("badges"), n: `${got.length} / ${bTotal}`, p: 100 * got.length / bTotal, c: "gold", isNew: newBadge })}
       ${navTile({ sub: "finds", ico: "chest", t: T("findsTitle"), n: `${owned} / ${book.length}`, p: 100 * owned / book.length, c: "warn", isNew: newFind })}
       ${navTile({ sub: "wear", ico: "sprout", t: T("wearTitle"), n: `${wOpen} / ${wBook.length}`, p: 100 * wOpen / wBook.length, c: "green" })}
     </div></section>
-    ${navList("", [shelfRowHTML(), gardenRowHTML(), navRow({ sub: "year", ico: "cal", t: T("yrName"), s: T("yrRow", yearDefault()), c: "info" })])}
-    ${moneyCardHTML()}
-    <div class="set-group"><h3>${T("tunasColour")}</h3><p>${T("themeHelp")}</p>${themePicker()}<b class="look-sub">${T("lookStyle")}</b><p>${T("styleHelp")}</p>${segLook("style", STYLES, T("lookStyle"))}</div>`;
+    ${navList(T("meKeepsakes"), [shelfRowHTML(), gardenRowHTML(), navRow({ sub: "year", ico: "cal", t: T("yrName"), s: T("yrRow", yearDefault()), c: "info" })])}
+    <section class="nav-list"><h3 class="nl-h">${T("meStatsH")}</h3>
+    <div class="me-stats">${stat("flame", S.streak, T("meStreak"))}${stat("trophy", S.bestStreak, T("meBest"))}${stat("check", S.ticks, T("meTicks"))}</div>
+    <div class="nl-card">${navRow({ sub: "stats", ico: "chart", t: T("moreStats"), s: T("moreStatsRow") })}</div></section>
+    <section class="nav-list"><h3 class="nl-h">${T("meTools")}</h3>${moneyCardHTML()}</section>`;
     $("setName").addEventListener("change", e => { const v = e.target.value.trim().slice(0, 30); const r = { ...RAW, name: v || (LANG === "ms" ? "Kawan" : "Friend") }; if (saveRoutine(r)) { toast(T("nameSaved"), "check"); contextSay(); } });
   }
   renderBadges(S);
@@ -2625,7 +2634,7 @@ $("sheet").addEventListener("click", e => { if (sheetId === "packs" || sheetId =
     if (e.target.closest("[data-packgo]")) return addPacksNow(); }
   const b = e.target.closest("[data-lang]"); if (b) { setLang(b.dataset.lang); return; }
   const lk = e.target.closest("[data-look]"); if (lk) { setLook(lk.dataset.look); return renderSheet(true); }
-  const t = e.target.closest("[data-theme-pick]"); if (t) { pickTheme(t.dataset.themePick); if (sheetId === "me") renderSheet(true); } });
+  const t = e.target.closest("[data-theme-pick]"); if (t) { pickTheme(t.dataset.themePick); renderSheet(true); } });
 function readFile(input, cb, maxBytes) {
   const f = input.files && input.files[0]; if (!f) return;
   if (maxBytes && f.size > maxBytes) { input.value = ""; toast(T("errFileTooBig", maxBytes / 1e6), "x"); return; }
@@ -2708,7 +2717,7 @@ function goTab(tab) {
 }
 $("tabbar").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) goTab(b.dataset.tab); });
 // A row or button that opens another page from inside this one (Me > Settings, Me > My routine); back returns here.
-$("sheet").addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o && sheetId) { audio(); openSheet(o.dataset.open); } });
+$("sheet").addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o && sheetId) { audio(); openSheet(o.dataset.open); if (o.dataset.openSub) openSub(o.dataset.openSub); } });
 ["Home", "Quests", "History", "Me"].forEach((k, n) => { $("tb" + k).innerHTML = I[["home", "star", "chart", "sprout"][n]]; });
 
 /* ================= Routine editor ================= */
