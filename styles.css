@@ -1705,3 +1705,18 @@ p.wo-say{display:block}
 .wc-pips.big{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
 .wc-pips.big i{flex:1;width:auto;height:10px;border-radius:var(--r-full);background:var(--line)}
 .wc-pips.big i.on{background:var(--epic)}
+
+/* ================= Progress, Me and Settings polish ================= */
+/* Progress: the streak number is the hero; protection is one row away. */
+.streak-top b{font-size:var(--fs-2xl)}
+.protect-row{margin-top:var(--sp-3);border:2px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.protect-row .nav-row{box-shadow:none}
+.protect-card .shield-row{border-top:0;padding-top:0;margin-top:0}
+/* Group labels: small uppercase, like phone settings. */
+.nl-h{font-family:var(--body);font-weight:var(--fw-strong);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;margin:var(--sp-2) var(--sp-1) 0}
+.nav-list .me-stats + .nl-card{margin-top:0}
+/* Settings: language and sound together in one General card. */
+.set-general .sw-row{margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:2px solid var(--line)}
+/* Danger zone: red outline and red title, so starting over never sits among everyday options. */
+.danger-zone .nl-h{color:var(--danger-ink)}
+.danger-zone .nl-card{border-color:var(--danger);box-shadow:0 4px 0 var(--danger-soft)}
