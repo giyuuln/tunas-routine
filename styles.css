@@ -1720,3 +1720,19 @@ p.wo-say{display:block}
 /* Danger zone: red outline and red title, so starting over never sits among everyday options. */
 .danger-zone .nl-h{color:var(--danger-ink)}
 .danger-zone .nl-card{border-color:var(--danger);box-shadow:0 4px 0 var(--danger-soft)}
+
+/* ================= Icons instead of emoji ================= */
+/* Every picture is an inline SVG icon (see I in app.js), so it looks the same on every phone and takes the theme colours. */
+.pk-emo{display:grid;place-items:center} .pk-emo svg{width:28px;height:28px;fill:var(--green-ink)}
+.pk[aria-pressed="true"] .pk-emo svg{fill:var(--green-ink)}
+.chip-ico{display:inline-grid;place-items:center;flex:none} .chip-ico svg{width:18px;height:18px;fill:currentColor}
+.chip-icos{display:inline-flex;gap:2px} .chip-icos svg{width:16px;height:16px;fill:var(--muted)}
+.refl-chip{display:inline-flex;align-items:center;gap:6px}
+.eve-ico svg{width:20px;height:20px;fill:var(--sky-d)}
+.as-emo svg{width:24px;height:24px;fill:var(--green-ink)}
+.fx svg{width:16px;height:16px;fill:currentColor;vertical-align:-2px;margin-right:2px}
+/* Money: category icons in their category colour; currency badge in place of a flag. */
+.mn-cat span{display:grid;place-items:center} .mn-cat span svg{width:20px;height:20px;fill:color-mix(in srgb,var(--c) 70%,var(--ink))}
+.mn-ce svg{width:22px;height:22px;fill:color-mix(in srgb,var(--c) 70%,var(--ink))}
+.yr-refl .chip-ico{vertical-align:-3px;margin-right:4px}
+.mn-flag{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 4px;border-radius:var(--r-full);background:var(--gold-soft);border:2px solid var(--gold);color:var(--gold-ink);font-size:var(--fs-xs);font-weight:var(--fw-heavy);line-height:1}
