@@ -1810,3 +1810,36 @@ span.mn-sym{cursor:default;box-shadow:none}
 .mn-key.back svg{width:24px;height:24px;fill:var(--muted)}
 .mn-key:focus-visible{outline:3px solid var(--green-ink);outline-offset:2px}
 .mn-save{position:sticky;bottom:0;z-index:1;box-shadow:0 -8px 12px var(--bg),0 4px 0 var(--green-d)}
+
+/* ================= Money: check a bank statement ================= */
+.mn-st-btn{width:100%;display:flex;align-items:center;gap:var(--sp-3);text-align:left;min-height:56px}
+.mn-st-btn svg{flex:none;width:22px;height:22px;fill:var(--green-ink)}
+.mn-st-btn span{display:flex;flex-direction:column} .mn-st-btn b{font-size:var(--fs-md)} .mn-st-btn small{font-size:var(--fs-xs);color:var(--muted);font-weight:var(--fw-strong)}
+.st-card{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4)}
+.st-card h3{margin:0;font-family:var(--display);font-weight:700;font-size:var(--fs-lg)}
+.st-priv{margin:0;display:flex;gap:var(--sp-2);align-items:flex-start;font-size:var(--fs-xs);color:var(--muted);font-weight:var(--fw-strong)}
+.st-priv svg{flex:none;width:16px;height:16px;fill:var(--sky-d);margin-top:1px}
+.st-sum{margin:0;display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.st-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:var(--r-full);font-size:var(--fs-sm);font-weight:var(--fw-strong)}
+.st-pill svg{width:14px;height:14px;fill:currentColor}
+.st-pill.ok{background:var(--green-soft);color:var(--green-ink)} .st-pill.miss{background:var(--gold-soft);color:var(--gold-ink)}
+.st-list{display:flex;flex-direction:column;gap:var(--sp-2)}
+.st-list ul{list-style:none;margin:0;padding:0 var(--sp-3);border:2px solid var(--line);border-radius:var(--r-md);background:var(--card)}
+.st-list li{padding:var(--sp-2) 0;border-bottom:2px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.st-list li:last-child{border-bottom:0}
+.st-list li:not(.on){opacity:.6}
+.st-row{display:flex;align-items:center;gap:var(--sp-3);min-height:44px;cursor:pointer}
+.st-row input{flex:none;width:22px;height:22px;accent-color:var(--green)}
+.st-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.st-t b{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-t small{font-size:var(--fs-xs);color:var(--muted);font-weight:var(--fw-strong)}
+.st-tag{font-style:normal;color:var(--warn-ink)}
+.st-a{flex:none;font-variant-numeric:tabular-nums;font-size:var(--fs-sm)}
+.st-cat{align-self:flex-start;margin-left:34px;min-height:36px;padding:4px 8px;border-radius:var(--r-sm);border:2px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:var(--fs-xs);font-weight:var(--fw-strong)}
+.st-add{width:100%;min-height:52px;position:sticky;bottom:var(--sp-2);z-index:1}
+.st-add[disabled]{opacity:.5}
+.st-have{border:2px solid var(--line);border-radius:var(--r-md);background:var(--card);padding:var(--sp-3)}
+.st-have summary{cursor:pointer;font-weight:var(--fw-strong);font-size:var(--fs-sm)}
+.st-have ul{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.st-have li{display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-xs);color:var(--muted);font-weight:var(--fw-strong)}
+.st-have li b{font-variant-numeric:tabular-nums;color:var(--ink)}

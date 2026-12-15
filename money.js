@@ -210,6 +210,7 @@ const moneyCurBtn = (cur, cls) => `<button type="button" class="${cls}" data-mn=
 
 function renderMoney(keep) {
   if (MN.picking && keep) return renderMoneyCur();
+  if (typeof ST !== "undefined" && ST.step) return renderStatement(); // checking a bank statement (statement.js)
   MN.picking = false;
   const m = moneyState(), cur = moneyCur(), body = $("shBody"), top = keep ? body.scrollTop : 0, nowK = moneyKey(new Date());
   if (!MN.month || MN.month > nowK) MN.month = nowK;
@@ -230,7 +231,8 @@ function renderMoney(keep) {
       ${R.inc && !MN.editInc ? `<p class="mn-inc-line"><span>${T("mnIn")}: <b>${f(R.inc)}</b></span><button class="linkish" type="button" data-mn="editInc">${T("mnEdit")}</button></p>` : incEdit}
     </section>`;
   // Adding a spend lives in a quick sheet (see Add a spend sheet below); the page keeps one big button for it.
-  const add = `<button class="btn mn-add-btn" type="button" data-mn="addOpen">${I.plus}${T("mnAddT")}</button>`;
+  const add = `<button class="btn mn-add-btn" type="button" data-mn="addOpen">${I.plus}${T("mnAddT")}</button>
+    <button class="btn ghost mn-st-btn" type="button" data-mn="stOpen">${I.file}<span><b>${T("stTitle")}</b><small>${T("stRow")}</small></span></button>`;
   const tips = moneyTips(R).map(t => `<li>${t}</li>`).join("");
   const bars = R.cats.map(c => { const C = MONEY_CATS.find(x => x.id === c.id);
     return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-ct"><span class="mn-cl"><b>${esc(moneyCatName(c.id))}</b><small>${Math.round(c.p * 100)}%</small><b class="mn-ca">${f(c.a)}</b></span>

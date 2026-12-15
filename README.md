@@ -14,7 +14,7 @@ A cute, gamified daily routine tracker that you can install on your phone. Tunas
 - **Since you started:** Progress shows the day you started with Tunas, how many days it's been and your total ticks. Week summaries and habit stats only count days from then, so days before you started are never "missed"
 - **Workout logger:** log kg × reps per set, get "NEW PR" when you beat your best, plus a rest timer that beeps and vibrates
 - **Celebration screens, sounds and haptics** when you clear a section or have a perfect day
-- **Money (Me → Money):** add what comes in each month and jot spends by category (food, transport, bills, shopping and more). See what's left, a monthly report of where it went, past months, and short, kind tips from Tunas. Any currency (Rupiah shows as Rp 1.500.000), with shortcuts like 25rb, 2k or 1.5jt. Stays on your phone and is part of your backup
+- **Money (Me → Money):** add what comes in each month and jot spends by category (food, transport, bills, shopping and more). See what's left, a monthly report of where it went, past months, and short, kind tips from Tunas. Any currency (Rupiah shows as Rp 1.500.000), with shortcuts like 25rb, 2k or 1.5jt. Stays on your phone and is part of your backup **Check a bank statement** reads your bank's PDF e-statement (Maybank, CIMB, Bank Islam, BSN and most others) or a CSV export on the phone, finds spends you haven't added yet and lets you tick which to add.
 - **History calendar:** tap any past day to see it or fix a tick you forgot
 - **Phone reminders:** add each section to Google Calendar in one tap, or download an `.ics` file
 - **Tick all:** finish a whole section in one tap
@@ -188,3 +188,5 @@ Ideas, bug fixes, templates and translations are welcome. Read [CONTRIBUTING.md]
 [MIT](LICENSE). You're free to use, change and share Tunas, as long as you keep the license notice.
 
 Some icons (habit packs, money categories, check-in reasons and reflection chips) come from [Material Design Icons](https://pictogrammers.com/library/mdi/) by Pictogrammers, used under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They're inlined as SVG in `app.js`; nothing is downloaded.
+
+Money's **Check a bank statement** reads PDF statements with [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache License 2.0), bundled in `vendor/pdfjs` and loaded only when you use it. The statement is read on your phone, never uploaded and never stored; only the spends you choose to add are saved.
