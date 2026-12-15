@@ -108,11 +108,13 @@ function stParse(lines, fallbackKey) {
       cur.desc = (cur.desc + " " + l.text).trim(); cur.more = (cur.more || 0) + 1;
     } else if (dt || amts.length) cur = null;
   }
-  return out.filter(r => r.a > 0).map(r => ({ ...r, desc: stClean(r.desc) }));
+  return out.filter(r => r.a > 0).map(r => ({ ...r, raw: r.desc, desc: stClean(r.desc) }));
 }
 // Bank words that don't help ("SALE DEBIT", "DEBIT CARD", reference numbers) are dropped so the shop's name is left.
+// DuitNow QR and FPX labels (Bank Islam, Maybank) go too: "GERAI MAK TEH DuitNow QR POS" keeps just "GERAI MAK TEH".
 function stClean(s) {
-  return s.replace(/\b(sale debit|debit card|pos debit|card purchase|fpx payment|fpx|purchase|pembelian|transaksi|trx|pos|mydebit|visa|mastercard)\b/gi, " ")
+  return s.replace(/\(debit\)|\s-\s?sa\b/gi, " ")
+    .replace(/\b(sale debit|debit card|pos debit|card purchase|fpx payment|ib fpx|fpx|duitnow qr|duitnow|qr pos|qr p2p|p2p|mydebit sa purchase|sa purchase|bidc rtl post non us|rtl post|non us|purchase|pembelian|transaksi|trx|pos|mydebit|visa|mastercard)\b/gi, " ")
     .replace(/\b[A-Z0-9]*\d{6,}[A-Z0-9]*\b/g, " ").replace(/\*/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, 60);
 }
 
@@ -134,8 +136,17 @@ function stCsv(text, fallbackKey) {
   const rows = stCsvRows(text.replace(/^\uFEFF/, "")), find = (h, re) => h.findIndex(c => re.test(c));
   const hi = rows.findIndex(r => r.some(c => /date|tarikh/i.test(c)) && r.some(c => /debit|withdraw|amount|amaun|jumlah|keluar|credit|kredit/i.test(c)));
   if (hi < 0) return [];
-  const h = rows[hi], ix = { date: find(h, /date|tarikh/i), desc: h.map((c, i) => /desc|detail|particular|transaction|keterangan|butiran|merchant|payee|remark|ref/i.test(c) && !/date|tarikh/i.test(c) ? i : -1).filter(i => i >= 0),
-    out: find(h, /debit|withdraw|keluar|pengeluaran|money out/i), inn: find(h, /credit|kredit|deposit|masuk|simpanan|money in/i), amt: find(h, /^(amount|amaun|jumlah)/i) };
+  // Money columns: "Debit" / "Withdrawal" and "Credit" / "Deposit", or one signed amount ("Amount", "Transaction Amount").
+  const money = /debit|withdraw|keluar|pengeluaran|money out|credit|kredit|deposit|masuk|simpanan|money in|amount|amaun|jumlah|balance|baki/i;
+  const h = rows[hi], isCol = (c, re) => re.test(c) && !/desc|keterangan|butiran/i.test(c);
+  // Words: the shop or person (Merchant, Payee, or the first Reference column, which Bank Islam fills with the shop) and
+  // the description. Only the first Reference column is used: a second one holds numbers or the card holder's name.
+  const firstRef = h.findIndex(c => /ref/i.test(c) && !money.test(c));
+  const desc = h.map((c, i) => i).filter(i => !money.test(h[i]) && !/date|tarikh|time|masa/i.test(h[i])
+    && (i === firstRef || (!/ref/i.test(h[i]) && /desc|detail|particular|keterangan|butiran|merchant|payee|remark|transaction/i.test(h[i]))));
+  const ix = { date: find(h, /date|tarikh/i), desc: [...desc.filter(i => i === firstRef || /merchant|payee/i.test(h[i])), ...desc.filter(i => i !== firstRef && !/merchant|payee/i.test(h[i]))],
+    out: h.findIndex(c => isCol(c, /debit|withdraw|keluar|pengeluaran|money out/i)), inn: h.findIndex(c => isCol(c, /credit|kredit|deposit|masuk|simpanan|money in/i)),
+    amt: h.findIndex(c => isCol(c, /amount|amaun|jumlah/i) && !/balance|baki/i.test(c)) };
   const [fy, fm] = fallbackKey.split("-").map(Number), ctx = { year: fy, month: fm };
   const num = v => { if (!v) return null; const t = v.replace(/rm|myr|\s/gi, ""), neg = /^-|^\(|DR$|-$/i.test(t), m = t.replace(/[^\d.,]/g, "").replace(/,(?=\d{3}(\D|$))/g, "").replace(",", ".");
     const n = parseFloat(m); return Number.isFinite(n) && n > 0 ? { v: Math.round(n * 100) / 100, neg } : null; };
@@ -147,22 +158,24 @@ function stCsv(text, fallbackKey) {
     if (ix.out >= 0 || ix.inn >= 0) { const o = num(r[ix.out]), n = num(r[ix.inn]); if (o) a = o.v; else if (n) { a = n.v; dir = "in"; } }
     if (a == null && ix.amt >= 0) { const v = num(r[ix.amt]); if (v) { a = v.v; dir = v.neg || /\bDR\b/i.test(r.join(" ")) ? "out" : /^\+/.test((r[ix.amt] || "").trim()) || /\bCR\b/i.test(r.join(" ")) ? "in" : "out"; } }
     if (a == null || ST_SKIP.test(desc)) continue;
-    out.push({ y: dt.y, m: dt.m, d: dt.d, a, dir, desc: stClean(desc) });
+    out.push({ y: dt.y, m: dt.m, d: dt.d, a, dir, raw: desc, desc: stClean(desc) });
   }
   return out;
 }
 
 /* ---------- Guessing a category ---------- */
 const ST_CAT = [
-  ["food", /grab ?food|foodpanda|shopee ?food|\bmcd\b|mcdonald|\bkfc\b|starbucks|tealive|\bzus\b|restoran|restaurant|\bnasi\b|mamak|\bcafe\b|\bkopi\b|bakery|marrybrown|pizza|subway|sushi|lotus|mydin|jaya grocer|speedmart|7-eleven|7 eleven|familymart|kk mart|village grocer|giant|econsave|tesco|nsk|grocer/i],
+  ["food", /grab ?food|foodpanda|shopee ?food|\bmcd\b|mcdonald|\bkfc\b|starbucks|tealive|\bzus\b|restoran|restaurant|gerai|warung|kedai makan|medan selera|\bnasi\b|mamak|\bcafe\b|\bkopi\b|bakery|marrybrown|pizza|subway|sushi|lotus|mydin|jaya grocer|speedmart|7-eleven|7 eleven|familymart|kk mart|village grocer|giant|econsave|tesco|nsk|grocer/i],
   ["transport", /\bgrab\b|petron|shell|petronas|caltex|\bbhp\b|rapid|\bmrt\b|\blrt\b|\bktm\b|airasia|parking|toll|plus\b|smart ?tag|bolt|maxim|indrive|touch ?n ?go reload/i],
-  ["bills", /\btnb\b|tenaga|syabas|air selangor|indah water|unifi|\btm\b|time dotcom|maxis|celcom|digi|u mobile|\byes\b|astro|rent|sewa|insuran|takaful|ptptn|loan|pinjaman|cukai|lhdn|jompay|bill/i],
-  ["shopping", /shopee|lazada|zalora|uniqlo|h&m|ikea|mr\.? ?diy|aeon|parkson|decathlon|tiktok shop/i],
+  ["bills", /\btnb\b|tenaga|syabas|air selangor|indah water|unifi|\btm\b|time dotcom|maxis|celcom|digi|u mobile|\byes\b|astro|\brent\b|sewa|insuran|takaful|ptptn|loan|pinjaman|cukai|lhdn|jompay|\bbills?\b/i],
+  ["shopping", /shopee|lazada|tiktok|pipo|\bshopping\b|zalora|uniqlo|h&m|ikea|mr\.? ?diy|aeon|parkson|decathlon|tiktok shop/i],
   ["fun", /netflix|spotify|youtube|disney|steam|\bgsc\b|\btgv\b|cinema|playstation|apple\.com|google ?play/i],
   ["health", /guardian|watsons|caring|big pharmacy|farmasi|pharmacy|klinik|clinic|hospital|dental|optical/i],
   ["family", /zakat|sedekah|derma|wakaf|masjid|surau|donation|infaq/i]];
 const stCat = s => (ST_CAT.find(([, re]) => re.test(s)) || ["other"])[0];
-const stTransfer = s => /transfer|\bibg\b|duitnow|pindahan|fund trf|trf to|giro/i.test(s);
+// Money sent to a person or another account (DuitNow P2P, IBG, transfers): tagged "transfer?" so it's easy to untick.
+// A DuitNow QR payment at a shop (POS) is a normal spend.
+const stTransfer = s => /transfer|\bibg\b|\bp2p\b|duitnow to|pindahan|fund trf|trf to|giro|\bwise\b/i.test(s);
 
 /* ---------- Matching against Money ---------- */
 // A statement line counts as already in Money when a spend has the same amount within 3 days. Each spend matches once.
@@ -177,7 +190,7 @@ function stMatch(rows) {
         if (gap <= ST_DAYS) { hit = x; break; } }
       if (hit) break; }
     if (hit) used.add(hit.id);
-    return { ...r, k: keyOf(r), have: !!hit, pick: !hit, c: stCat(r.desc), tr: stTransfer(r.desc) };
+    return { ...r, k: keyOf(r), have: !!hit, pick: !hit, c: stCat(r.desc), tr: stTransfer(r.raw || r.desc) };
   });
 }
 
