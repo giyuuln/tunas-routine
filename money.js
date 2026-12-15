@@ -246,8 +246,9 @@ function renderMoney(keep) {
   const rows = Object.keys(days).map(Number).sort((a, b) => b - a).map(n => { const list = days[n].sort((a, b) => b.i - a.i), tot = list.reduce((s2, y) => s2 + y.x.a, 0);
     return `<li class="mn-day"><div class="mn-day-h"><b>${esc(dayName(n))}</b><span>${f(tot)}</span></div><ul>${list.map(({ x }) => {
       const C = MONEY_CATS.find(c => c.id === x.c), t = x.n || moneyCatName(x.c);
-      return `<li style="--c:var(${C.c})"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-lt"><b>${esc(t)}</b>${x.n ? `<small>${esc(moneyCatName(x.c))}</small>` : ""}</span>
-        <b class="mn-la">${f(x.a)}</b><button class="mn-del" type="button" data-mndel="${esc(x.id)}" aria-label="${esc(T("mnDel", t))}">${I.x}</button></li>`; }).join("")}</ul></li>`; }).join("");
+      // Tap a spend to fix it (amount, category, day, note) or delete it, in the same sheet as adding.
+      return `<li style="--c:var(${C.c})"><button class="mn-row" type="button" data-mnedit="${esc(x.id)}" aria-label="${esc(T("mnEditA", t, moneyFmt(x.a)))}"><span class="mn-ce" aria-hidden="true">${I[C.i]}</span><span class="mn-lt"><b>${esc(t)}</b>${x.n ? `<small>${esc(moneyCatName(x.c))}</small>` : ""}</span>
+        <b class="mn-la">${f(x.a)}</b><span class="chev" aria-hidden="true"></span></button></li>`; }).join("")}</ul></li>`; }).join("");
   const list = `<section class="mn-list" aria-labelledby="mnListT"><div class="me-th"><h3 id="mnListT">${T("mnSpends")}</h3><span>${R.items.length}</span></div>
       ${rows ? `<ul class="mn-days">${rows}</ul>` : `<p class="mn-help">${T("mnNoSpends")}</p>`}</section>`;
   const past = Object.keys(m.m).filter(x => x !== k).sort().reverse().slice(0, 12).map(x => { const P = moneyReport(x);
@@ -279,35 +280,38 @@ function moneyDayLabel(k, n) {
   const base = moneyKeyDate(k), d = new Date(base.getFullYear(), base.getMonth(), n), now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1);
   return d.toDateString() === now.toDateString() ? T("mnToday") : d.toDateString() === y.toDateString() ? T("mnYesterday") : d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
 }
-function moneySheetOpen() {
+function moneySheetOpen(editId) {
   const k = MN.month, cur = moneyCur(), cats = moneyCatOrder();
-  MN.adding = { day: moneyDefaultDay(k), more: false };
+  const ed = editId ? ((moneyState().m[k] || {}).x || []).find(x => x.id === editId) : null; if (editId && !ed) return;
+  MN.adding = ed ? { day: ed.d, more: true, id: ed.id, note: ed.n } : { day: moneyDefaultDay(k), more: false };
+  if (ed) MN.cat = ed.c;
   if (!cats.some(c => c.id === MN.cat)) MN.cat = cats[0].id;
   let el = mnSheet(); if (!el) { el = document.createElement("div"); el.id = "mnSheet"; el.className = "mn-sheet-wrap"; document.body.appendChild(el); }
   el.innerHTML = `<div class="mn-sheet-scrim" data-mns="close"></div>
     <div class="mn-sheet" role="dialog" aria-modal="true" aria-labelledby="mnsT">
-      <div class="mn-sheet-h"><h3 id="mnsT">${T("mnAddT")}</h3><button class="x" type="button" data-mns="close" aria-label="${T("close")}">${I.x}</button></div>
+      <div class="mn-sheet-h"><h3 id="mnsT">${T(ed ? "mnEditT" : "mnAddT")}</h3><button class="x" type="button" data-mns="close" aria-label="${T("close")}">${I.x}</button></div>
       <div class="mn-amt big"><span class="mn-sym" aria-hidden="true">${esc(moneySym(cur))}</span><label class="sr" for="mnAmt">${T("mnAmt")}</label>
-        <input class="field" id="mnAmt" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${T("mnAmtPh2")}"></div>
+        <input class="field" id="mnAmt" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${T("mnAmtPh2")}" value="${ed ? esc(moneyPlain(ed.a)) : ""}"></div>
       <div class="mn-grid" role="group" aria-label="${T("mnCat")}">${cats.map(c => `<button type="button" class="mn-tile" data-mncat="${c.id}" aria-pressed="${MN.cat === c.id}" style="--c:var(${c.c})"><span aria-hidden="true">${I[c.i]}</span><b>${esc(moneyCatName(c.id))}</b><i class="mn-tick" aria-hidden="true">${I.check}</i></button>`).join("")}</div>
       <div class="mn-more" id="mnMore">${moneyMoreHTML(k)}</div>
-      <button class="btn mn-save" type="button" data-mns="save" disabled>${T("mnSave")}</button>
+      <button class="btn mn-save" type="button" data-mns="save"${ed ? "" : " disabled"}>${T("mnSave")}</button>
+      ${ed ? `<button class="linkish mn-sheet-del" type="button" data-mns="del">${I.x}${T("mnDelBtn")}</button>` : ""}
     </div>`;
   el.hidden = false; document.body.classList.add("mn-open");
-  requestAnimationFrame(() => { el.classList.add("show"); const f = $("mnAmt"); f && f.focus({ preventScroll: true }); });
+  requestAnimationFrame(() => { el.classList.add("show"); const f = $("mnAmt"); if (f) { f.focus({ preventScroll: true }); if (ed) f.select(); } });
 }
 function moneyMoreHTML(k) {
   const A = MN.adding; if (!A) return "";
   if (!A.more) return `<button class="linkish mn-more-b" type="button" data-mns="more">${esc(moneyDayLabel(k, A.day))} · ${T("mnAddNote")}</button>`;
   const days = Array.from({ length: k === moneyKey(new Date()) ? new Date().getDate() : moneyDays(k) }, (_, i) => i + 1).reverse();
   return `<label class="mn-lab" for="mnDay">${T("mnDay")}</label><select class="field" id="mnDay">${days.map(n => `<option value="${n}"${n === A.day ? " selected" : ""}>${esc(moneyDayLabel(k, n))}</option>`).join("")}</select>
-    <label class="sr" for="mnNote">${T("mnNotePh")}</label><input class="field" id="mnNote" maxlength="${MONEY_NOTE}" enterkeyhint="done" autocomplete="off" placeholder="${T("mnNotePh")}">`;
+    <label class="sr" for="mnNote">${T("mnNotePh")}</label><input class="field" id="mnNote" maxlength="${MONEY_NOTE}" enterkeyhint="done" autocomplete="off" placeholder="${T("mnNotePh")}" value="${esc(A.note || "")}">`;
 }
 function moneySheetClose() {
   const el = mnSheet(); if (!el || !MN.adding) return; MN.adding = null;
   el.classList.remove("show"); document.body.classList.remove("mn-open");
   setTimeout(() => { if (!MN.adding) { el.hidden = true; el.innerHTML = ""; } }, 220);
-  const b = $("shBody").querySelector('[data-mn="addOpen"]'); b && b.focus({ preventScroll: true });
+  const b = $("shBody").querySelector(MN.from ? `[data-mnedit="${MN.from}"]` : '[data-mn="addOpen"]') || $("shBody").querySelector('[data-mn="addOpen"]'); MN.from = null; b && b.focus({ preventScroll: true });
 }
 function moneySheetSync() { const s = mnSheet() && mnSheet().querySelector(".mn-save"), f = $("mnAmt"); if (s && f) s.disabled = !f.value.trim(); }
 
@@ -318,7 +322,16 @@ function moneyAdd() {
   if (mo.x.length >= MONEY_ITEMS) return void toast(T("mnFull", MONEY_ITEMS), "x");
   const dayEl = $("mnDay"), noteEl = $("mnNote");
   const d = Math.min(moneyDays(k), Math.max(1, dayEl ? +dayEl.value || 1 : MN.adding ? MN.adding.day : moneyDefaultDay(k)));
-  const x = { id: moneyId(), a, c: MN.cat, n: noteEl ? noteEl.value.trim().slice(0, MONEY_NOTE) : "", d };
+  const n = noteEl ? noteEl.value.trim().slice(0, MONEY_NOTE) : "", editId = MN.adding && MN.adding.id;
+  if (editId) { // fixing a spend: change it in place, keep its id
+    const x = mo.x.find(y => y.id === editId); if (!x) return moneySheetClose();
+    const was = { ...x }; Object.assign(x, { a, c: MN.cat, n, d });
+    if (!save()) { Object.assign(x, was); return; }
+    MN.from = editId; moneySheetClose(); sfx("ding"); buzz(10); renderMoney(true);
+    if (MN.toast) { MN.toast.dataset.gone = 1; clearTimeout(MN.toast._out); MN.toast.remove(); }
+    MN.toast = toast(T("mnFixed"), "check"); return;
+  }
+  const x = { id: moneyId(), a, c: MN.cat, n, d };
   mo.x.push(x); if (!m.cur) m.cur = cur;
   if (!save()) { mo.x.pop(); return; }
   moneySheetClose(); sfx("pop"); buzz(10); renderMoney(true);
@@ -346,7 +359,7 @@ $("shBody").addEventListener("click", e => {
   if (e.target.closest("[data-mnopen]")) { audio(); return openSheet("money"); }
   if (sheetId !== "money") return;
   const pick = e.target.closest("[data-mncur],[data-mnset]"); if (pick) return moneyCurSet(pick.dataset.mncur || pick.dataset.mnset);
-  const del = e.target.closest("[data-mndel]"); if (del) return moneyDelete(del.dataset.mndel);
+  const ed = e.target.closest("[data-mnedit]"); if (ed) { audio(); return moneySheetOpen(ed.dataset.mnedit); }
   const mo = e.target.closest("[data-mnmonth]"); if (mo) { MN.month = mo.dataset.mnmonth; renderMoney(false); $("shBody").scrollTop = 0; return; }
   const b = e.target.closest("[data-mn]"); if (!b) return;
   const a = b.dataset.mn;
@@ -375,6 +388,7 @@ document.addEventListener("click", e => {
   const a = b.dataset.mns;
   if (a === "close") return moneySheetClose();
   if (a === "save") return moneyAdd();
+  if (a === "del") { const id = MN.adding && MN.adding.id; moneySheetClose(); if (id) moneyDelete(id); return; }
   if (a === "more") { MN.adding.more = true; $("mnMore").innerHTML = moneyMoreHTML(MN.month); const n = $("mnNote"); n && n.focus({ preventScroll: true }); }
 });
 document.addEventListener("input", e => { if (MN.adding && e.target.id === "mnAmt") moneySheetSync(); });
