@@ -1124,7 +1124,7 @@ function renderQuests(S) {
   // Open quests first; finished ones move down with a check, so what's left stands out. All done = one calm line on top.
   const order = [...QS.filter(q => q.n < q.of), ...QS.filter(q => q.n >= q.of)];
   list.innerHTML = (renderQuests.allWon ? `<p class="q-alldone">${I.check}<span>${T("qAllDone")}</span></p>` : "") + bk + gd + order.map(q => { const won = q.n >= q.of;
-    return `<div class="quest${won ? " won" : ""}"><div class="q-ico">${I[q.ico]}</div><div class="q-main"><div class="q-t">${q.t}</div><div class="bar${won ? " green" : ""}"><i style="${fillPct(100*q.n/q.of)}"></i><b>${q.n} / ${q.of}</b></div></div><span class="q-rew${!won && !q.rew ? " chest" : ""}">${won ? T("done") : q.rew ? "+" + q.rew : I.chest + T("chestTag")}</span></div>`; }).join("") + `<p class="q-fresh">${T("qFresh")}</p>`;
+    return `<div class="quest${won ? " won" : ""}"><div class="q-ico">${I[q.ico]}</div><div class="q-main"><div class="q-t">${q.t}</div><div class="bar${won ? " green" : ""}"><i style="${fillPct(100*q.n/q.of)}"></i><b>${q.n} / ${q.of}</b></div></div><span class="q-rew${!won && !q.rew ? " chest" : ""}">${won ? T("done") : q.rew ? "+" + q.rew : I.chest + T("chestTag")}</span></div>`; }).join("") + pityHTML() + `<p class="q-fresh">${T("qFresh")}</p>`;
 }
 /* ================= Today: game-level strip ================= */
 // Each section is a level. Stars show progress in thirds; the little Tunas stands on the level to play next.
@@ -3644,7 +3644,7 @@ function checkChest() {
   if (!renderQuests.allWon || store.chest[today]) return;
   store.chest[today] = 1; Object.keys(store.chest).forEach(k => { if (k < dkey(new Date(Date.now() - 40 * 864e5))) delete store.chest[k]; });
   const got = openFind(today), sh = rollShield(today), wc = wearNewCards(); save();
-  queueCele({ title: T("chestTitle"), sub: pick(T("chestLines")), color: "green", sound: "level", art: CHEST, extra: `<div class="find-list">${findCard(got)}${sh ? shieldCard() : ""}${wc}</div>`, btn: T("chestBtn"), tiles: [] });
+  queueCele({ title: T("chestTitle"), sub: pick(T("chestLines")), color: "green", sound: "level", art: CHEST, extra: `<div class="find-list">${findCard(got)}${sh ? shieldCard() : ""}${wc}</div>${got.item.r ? "" : `<p class="lv-next-c">${T("findsPity", rareWithin())}</p>`}`, btn: T("chestBtn"), tiles: [] });
 }
 const CHEST = `<div class="chest-art" aria-hidden="true"><svg viewBox="0 0 120 100"><g class="glow"><circle cx="60" cy="40" r="34"/></g>
   <rect class="ch-body" x="18" y="46" width="84" height="44" rx="8"/><rect class="ch-band" x="18" y="58" width="84" height="8"/>
@@ -3777,6 +3777,13 @@ function findsState() {
 }
 const findCount = (f, id) => Math.max(0, +((f.got[id] || {}).n) || 0);
 const isShiny = (f, id) => findCount(f, id) >= SHINY_AT;
+// The promise behind the odds, read from the same counters rollRarity uses: a Rare or better (or an Epic) is sure to drop
+// within this many chests. pityHTML shows it next to the daily chest, one pip filled per chest since the last Rare.
+const rareWithin = (f = findsState()) => Math.max(1, RARE_PITY - f.dry), epicWithin = (f = findsState()) => Math.max(1, EPIC_PITY - f.edry);
+function pityHTML() {
+  const n = rareWithin(), pips = Array.from({ length: RARE_PITY }, (_, i) => `<i class="${i < RARE_PITY - n ? "on" : ""}"></i>`).join("");
+  return `<div class="pity${n === 1 ? " sure" : ""}">${I.chest}<div><span>${T("findsPity", n)}</span><span class="pity-pips" aria-hidden="true">${pips}</span></div></div>`;
+}
 // minR 1 = Rare or better for sure (the weekly chest's first find).
 function rollRarity(f, rand, minR = 0) {
   if (f.edry + 1 >= EPIC_PITY) return 2;
@@ -3804,7 +3811,6 @@ function findCard({ item, n }) {
 // silhouette with "? ? ?" and their rarity, so players can see what's left to collect.
 function findsHTML() {
   const f = findsState(), today = dkey(routineDate()), book = bookFinds(f), owned = book.filter(x => findCount(f, x.id)), shinyN = book.filter(x => isShiny(f, x.id)).length;
-  const pity = Math.max(1, RARE_PITY - f.dry);
   const cell = x => { const n = findCount(f, x.id);
     const sz = x.m || x.ram ? (inSeason(x) ? T("seasonNow") : x.ram ? T("ramFindTag") : seasonName(x)) : "";
     if (!n) return `<li class="fcell lock r${x.r}${(x.m || x.ram) && inSeason(x) ? " now" : ""}"><span class="sr">${T("findLocked")} · ${rarityName(x.r)}${sz ? " · " + sz : ""}</span><span class="find-art">${findArt(x)}</span><b aria-hidden="true">? ? ?</b><small aria-hidden="true">${sz || rarityName(x.r)}</small></li>`;
@@ -3812,7 +3818,7 @@ function findsHTML() {
     return `<li class="fcell r${x.r}${sh ? " shiny" : ""}${lv ? " g" + lv : ""}${upSel === x.id ? " sel" : ""}">${lv ? `<i class="f-lv" aria-hidden="true">+${lv}</i>` : ""}${mk ? `<i class="f-mk" aria-hidden="true">${RP_ICO}</i>` : ""}<button class="fc-hit" type="button" data-up="${x.id}" aria-expanded="${upSel === x.id}" aria-label="${esc(label)}${f.log[today] === x.id ? " · " + T("newBadge") : ""} · ${T("upOpenA")}"></button><span class="find-art">${findArt(x)}${sh ? SPARKS : ""}</span><b aria-hidden="true">${findName(x.id)}</b><small aria-hidden="true">${rarityName(x.r)}${n > 1 ? ` · ×${n}` : ""}</small>${f.log[today] === x.id ? `<i class="b-new" aria-hidden="true">${T("newBadge")}</i>` : ""}</li>`; };
   return `<section class="me-trophy me-finds" aria-labelledby="findsT"><div class="me-th"><h3 id="findsT">${T("findsTitle")}</h3><span>${owned.length} / ${book.length}</span></div>
     <div class="bar"><i style="${fillPct(100 * owned.length / book.length)}"></i></div>
-    ${owned.length ? (owned.length < book.length ? `<p class="f-pity">${I.chest}<span>${T("findsPity", pity)}</span></p>` : "")
+    ${owned.length ? `<p class="f-pity">${I.chest}<span>${T("findsPity", rareWithin(f))}</span></p><p class="f-odds">${T("findsOdds", FIND_ODDS.map((o, r) => [rarityName(r), Math.round(o * 100)]), epicWithin(f))}</p>`
       : `<p class="f-empty">${I.chest}<span>${T("findsEmpty")}</span></p>`}
     ${owned.length ? `<p class="f-up">${I.star}<span>${T("upStars", starsLeft())}</span></p><p class="f-rp">${RP_ICO}<span>${T("rpHave", rpHeld())}</span></p>${upPanelHTML()}` : ""}
     ${owned.length ? `<p class="f-shiny"><i aria-hidden="true">${I.spark}</i><span><b>${T("findsShiny", shinyN, book.length)}</b> ${shinyN === book.length ? T("findsShinyAll") : T("findsShinyHelp", SHINY_AT)}</span></p>` : ""}
