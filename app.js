@@ -380,6 +380,36 @@ function lvNextText(level) {
   parts.push(T(lvGift(n) === "find" ? "lvGiftFind" : "lvGiftShield"), T("lvGiftRp"));
   return T("lvNext", n, parts.join(" + "));
 }
+/* Level roadmap: a page from the level card (Today and Me) with the gifts of the next 5 levels and the XP each one still
+   needs. Looks only: it reads the same rules grantLevels uses, gives nothing and saves nothing. Levels already rewarded
+   (climbing back after unticking) say so, because gifts are given once per level. */
+const ROAD_N = 5, lvStart = n => 125 * n * (n - 1);
+function roadGifts(n, outfit) {
+  const g = [], add = (c, ico, t, s) => g.push(`<li class="${c}"><span class="rd-ico" aria-hidden="true">${ico}</span><span><b>${t}</b>${s ? `<small>${s}</small>` : ""}</span></li>`);
+  if (lvNewTitle(n)) add("rg-title", TITLE_SVG, T("roadTitle", esc(titleOf(n))));
+  if (lvGift(n) === "find") add("rg-rare", I.chest, T("roadFind"), outfit ? T("roadOutfit", wearName(outfit.id)) : "");
+  else add("rg-shield", SHIELD_ICO, T("shieldName"), T("roadShieldFull", SHIELD_MAX));
+  add("rg-rp", RP_ICO, T("rpName", 1));
+  const b = BADGES.find(x => x.id === "lv" + n); if (b) add("rg-badge", I.trophy, T("roadBadge", badgeName(b.id)));
+  return g.join("");
+}
+function renderRoadmap(keep) {
+  const body = $("shBody"), top = keep ? body.scrollTop : 0, S = nowS || lastS || computeAll(), L = S.L, got = lvupState().top || L.n;
+  // The outfit that comes with a first Rare: shown on the first level that gives one, while the player has none yet.
+  const owned = wearOwned(), rareWear = WEAR.find(x => x.r === 1 && !wearOpen(x, owned));
+  let outfit = rareWear;
+  const rows = Array.from({ length: ROAD_N }, (_, i) => { const n = L.n + 1 + i, had = n <= got, first = !i;
+    const of = !had && lvGift(n) === "find" ? outfit : null; if (of) outfit = null;
+    return `<li class="rd-row${first ? " next" : ""}"><span class="rd-node" aria-hidden="true">${n}</span><div class="card rd-card">
+      <p class="rd-h"><b>${T("level", n)}</b><span>${T("roadToGo", lvStart(n) - S.xp)}</span></p>
+      ${first ? `<div class="bar" aria-hidden="true"><i style="${fillPct(100 * L.cur / L.span)}"></i></div>` : ""}
+      ${had ? `<p class="rd-had">${I.check}<span>${T("roadHad")}</span></p>` : `<ul class="rd-gifts">${roadGifts(n, of)}</ul>`}</div></li>`; }).join("");
+  $("shHead").innerHTML = sheetHead("shield", T("roadName"), T("roadSub"), null, "--sky");
+  body.innerHTML = `<ol class="road"><li class="rd-row here"><span class="rd-node mascot happy" aria-hidden="true">${mascotSVG()}</span><div class="rd-now"><small>${T("roadHere")}</small>
+      <b>${T("level", L.n)} · <span>${esc(titleOf(L.n))}</span></b></div></li>${rows}</ol><p class="shelf-how">${T("roadHow", XP)}</p>`;
+  $("shClose").onclick = closeSheet;
+  if (keep) body.scrollTop = top;
+}
 // Gives the gifts for levels above the last rewarded one and returns their cards for the celebration.
 function grantLevels(level) {
   const u = lvupState(); if (u.top == null) { u.top = level; save(); return null; }
@@ -1074,9 +1104,10 @@ function renderTop(S) {
   $("pathEdit").setAttribute("aria-label", T("editRoutine"));
   $("lvName").innerHTML = `${T("level", S.L.n)} · <span>${titleOf(S.L.n)}</span>`;
   setFill($("lvFill"), 100 * S.L.cur / S.L.span); $("lvBar").textContent = T("xpOf", S.L.cur, S.L.span);
-  $("lvNext").innerHTML = `${I.chest}<span>${esc(lvNextText(S.L.n))}</span>`;
+  $("lvNext").innerHTML = `${I.chest}<span>${esc(lvNextText(S.L.n))}</span><i class="chev" aria-hidden="true"></i>`;
   $("progStreak").className = "prog-fl" + (S.streak ? "" : " off"); $("progStreak").innerHTML = `${I.flame}<b>${T("streakShort", S.streak)}</b>`;
-  $("progressCard").setAttribute("aria-label", `${T("streakDays", S.streak)}. ${T("level", S.L.n)}, ${T("xpOf", S.L.cur, S.L.span)}. ${lvNextText(S.L.n)}. ${T("history")}`);
+  $("progStreak").setAttribute("aria-label", `${T("streakDays", S.streak)}. ${T("tabProgress")}`);
+  $("progLevel").setAttribute("aria-label", `${T("level", S.L.n)}, ${T("xpOf", S.L.cur, S.L.span)}. ${lvNextText(S.L.n)}. ${T("roadName")}`);
 }
 /* ================= Rotating daily quests ================= */
 // The ★ quest stays every day. The other two change each day: a light one (or the workout on workout days) and a big
@@ -1322,7 +1353,9 @@ function renderProgressSheet(kind, keep) {
   $("shClose").onclick = closeSheet;
   if (keep) body.scrollTop = top;
 }
-$("progressCard").onclick = () => { audio(); openSheet("history"); };
+// The card has two halves: the streak opens Progress, the level opens the Level roadmap.
+$("progStreak").onclick = () => { audio(); openSheet("history"); };
+$("progLevel").onclick = () => { audio(); openSheet("roadmap"); };
 
 /* ================= Bottom sheet ================= */
 let sheetId = null, lastFocus = null, lockedFile = null;
@@ -1334,7 +1367,7 @@ function openSheet(id) {
   // A page opened from inside another goes back to it: a day from Progress, a locked backup from Settings, packs from
   // Routine, Money, Settings and Routine from Me. Pages can nest (Me > Routine > Packs), so this is a stack.
   const child = !!sheetId && ((sheetId === "history" && id.startsWith("day:")) || (sheetId === "settings" && id.startsWith("lock:"))
-    || (sheetId === "routine" && ["packs", "wosetup", "skinsetup"].includes(id)) || (sheetId === "me" && ["money", "settings", "routine"].includes(id)) || (sheetId === "settings" && id === "routine") || id.startsWith("habit:"));
+    || (sheetId === "routine" && ["packs", "wosetup", "skinsetup"].includes(id)) || (sheetId === "me" && ["money", "settings", "routine", "roadmap"].includes(id)) || (sheetId === "settings" && id === "routine") || id.startsWith("habit:"));
   if (child) sheetStack.push(sheetId); else { sheetStack = []; lastFocus = document.activeElement; }
   // Restoring a backup from the welcome screen opens a sheet on top of it.
   document.body.classList.toggle("sheet-top", !$("welcome").hidden);
@@ -1451,6 +1484,7 @@ function renderSheet(keep) {
   if (sheetId === "routine") return renderRoutinePage(keep);
   if (sheetId === "me") return renderMe(keep);
   if (sheetId === "money") return renderMoney(keep);
+  if (sheetId === "roadmap") return renderRoadmap(keep);
   if (sheetId === "editor") return renderEditor(keep);
   if (sheetId.startsWith("lock:")) return renderLockSheet(keep);
   if (sheetId === "packs") return renderPackSheet(keep);
@@ -2574,8 +2608,9 @@ function renderMe(keep) {
       <div class="me-id">
         <label class="sr" for="setName">${T("yourName")}</label>
         <input class="field me-name" id="setName" value="${esc(CFG.name || "")}" placeholder="${T("namePh")}" autocomplete="given-name" maxlength="30">
-        <p class="me-lv"><b>${T("level", S.L.n)}</b> <span>${esc(titleOf(S.L.n))}</span></p>
-        <div class="bar"><i style="${fillPct(100 * S.L.cur / S.L.span)}"></i><b>${T("xpOf", S.L.cur, S.L.span)}</b></div>
+        <button class="me-lvb" type="button" data-open="roadmap" aria-label="${T("level", S.L.n)}, ${esc(titleOf(S.L.n))}, ${T("xpOf", S.L.cur, S.L.span)}. ${T("roadName")}">
+          <span class="me-lv"><b>${T("level", S.L.n)}</b> <span>${esc(titleOf(S.L.n))}</span><i class="chev" aria-hidden="true"></i></span>
+          <span class="bar"><i style="${fillPct(100 * S.L.cur / S.L.span)}"></i><b>${T("xpOf", S.L.cur, S.L.span)}</b></span></button>
         ${growLine(S)}
       </div>
     </div>
@@ -2747,7 +2782,7 @@ $("fileBackup").addEventListener("change", e => readFile(e.target, text => {
 // your routine and settings). They're one tap away, even with a sheet open; the tab bar sits above sheets.
 const ROUTINE_SHEETS = ["routine", "editor", "packs", "wosetup", "skinsetup"];
 const tabOf = id => !id ? "home" : id.startsWith("habit:") ? tabOf(parentOf()) : id === "quests" ? "quests" : id === "history" || id.startsWith("day:") ? "history"
-  : id === "me" || id === "money" || id === "settings" || id.startsWith("lock:") || ROUTINE_SHEETS.includes(id) ? "me" : "home";
+  : id === "me" || id === "money" || id === "roadmap" || id === "settings" || id.startsWith("lock:") || ROUTINE_SHEETS.includes(id) ? "me" : "home";
 function syncTabs() {
   const cur = tabOf(sheetId);
   if (sheetId) { const pg = isPage(sheetId); $("sheet").classList.toggle("page", pg); document.body.classList.toggle("page-open", pg);
