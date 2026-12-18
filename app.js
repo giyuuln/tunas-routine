@@ -581,7 +581,7 @@ function ramSet(change) { change(ramState()); ramState(); if (!save()) return; l
 const RAM_SVG = `<svg viewBox="0 0 64 48"><path d="M30 6a18 18 0 1 0 18 24A15 15 0 0 1 30 6z" fill="var(--gold)" stroke="var(--gold-d)" stroke-width="3" stroke-linejoin="round"/><path d="M48 8l1.6 3.4 3.4 1.6-3.4 1.6L48 18l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="var(--gold)"/><path d="M53 24v6M50 27h6" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const beforeJoinDay = d => !!store.join && store.join.day === dkey(d);
 const beforeJoin = (n, d) => beforeJoinDay(d) && n.to != null && n.to <= store.join.at;
-function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); flamesState(); trailState(); goldState(); eveState(); reflState(); lightState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
+function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); flamesState(); trailState(); goldState(); eveState(); reflState(); lightState(); holdState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
 normStore();
 // Save online (cloud.js) hears about every save, so a signed-in player's progress is uploaded a few seconds later.
 function save() { const ok = storeSet(DATA_KEY, JSON.stringify(store)); if (ok && typeof clOnSaved === "function") clOnSaved(); return ok; }
@@ -2604,7 +2604,7 @@ function renderMe(keep) {
     const newBadge = got.some(b => store.seen[b.id] === today), newFind = !!f.log[today];
     body.innerHTML = `
     <div class="card me-card">
-      <div class="mascot me-av happy" aria-hidden="true">${mascotSVG()}</div>
+      <div class="mascot me-av happy" aria-hidden="true">${holdSVG(mascotSVG())}</div>
       <div class="me-id">
         <label class="sr" for="setName">${T("yourName")}</label>
         <input class="field me-name" id="setName" value="${esc(CFG.name || "")}" placeholder="${T("namePh")}" autocomplete="given-name" maxlength="30">
@@ -3925,7 +3925,7 @@ function upPanelHTML() {
       ${n >= 2 ? `<span class="up-risk">${T("upRisk", risk, n - 1)}</span>` : ""}</div>
     <ul class="up-cost"><li class="${okSpare ? "ok" : "no"}">${findArt(x)}<span>${T("upCostDup", spare)}</span></li><li class="${okStars ? "ok" : "no"}">${I.star}<span>${T("upCostStars", cost, stars)}</span></li></ul>
     <button class="btn" type="button" data-up-try ${okSpare && okStars ? "" : "disabled"}>${T("upTry", ch)}</button>
-    <p class="up-why">${!okSpare ? T("upNeedDup") : !okStars ? T("upNeedStars") : n >= 2 ? T("upSafeDrop", UP_DROP[n]) : T("upSafe")}</p>`}</section>`;
+    <p class="up-why">${!okSpare ? T("upNeedDup") : !okStars ? T("upNeedStars") : n >= 2 ? T("upSafeDrop", UP_DROP[n]) : T("upSafe")}</p>`}${holdRowHTML(x)}</section>`;
 }
 function tryUpgrade() {
   const id = upSel, u = upState(), f = findsState(), n = upLv(id), x = FINDS.find(v => v.id === id);
@@ -3967,9 +3967,42 @@ $("shBody").addEventListener("click", e => {
     const b = $("upBox"); if (b) { b.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" }); upFocus(); }
     else { const c = $("shBody").querySelector(`[data-up="${o.dataset.up}"]`); if (c) c.focus({ preventScroll: true }); } return; }
   if (e.target.closest("[data-up-close]")) { const id = upSel; upSel = ""; renderSheet(true); const c = $("shBody").querySelector(`[data-up="${id}"]`); if (c) c.focus({ preventScroll: true }); return; }
+  const hb = e.target.closest("[data-hold]"); if (hb) { audio(); return setHold(hb.dataset.hold); }
   if (e.target.closest("[data-up-try]")) { audio(); tryUpgrade(); }
   if (e.target.closest("[data-up-restore]")) { audio(); useRestore(); }
 });
+
+/* ================= Favourite find ================= */
+// Me → Collection: tap a find you own, then "Give to Tunas", and Tunas holds it on Today (and on the Me card), so finds
+// show up outside the Me tab. One find at a time; "Put it down" clears it. Looks only: no XP, nothing is spent and the
+// find stays in the collection (upgrades, garden and shiny copies are untouched). Saved as store.hold = find id, an
+// optional key carried by backups like the rest of store; old data has none. A held find that isn't owned (e.g. after
+// restoring an older backup) just isn't drawn; nothing is deleted.
+function holdState() {
+  // Runs at startup before FINDS exists, so the id is only checked for shape here; holdFind checks it's owned.
+  const h = store.hold; if (h != null && (typeof h !== "string" || !/^[a-z0-9]{1,24}$/.test(h))) delete store.hold;
+}
+const holdFind = (f = findsState()) => { const id = store.hold; return (id && findCount(f, id) && FINDS.find(x => x.id === id)) || null; };
+// The held find sits in Tunas's right paw, inside the body group so it hops along; a little paw wraps around it.
+function holdSVG(svg) {
+  const x = holdFind(); if (!x) return svg;
+  const art = findArt(x).replace("<svg ", '<svg x="87" y="67" width="33" height="33" ');
+  return svg.replace(/<\/g>\s*<\/svg>\s*$/, `<g class="hold">${art}<ellipse cx="95" cy="93" rx="6.5" ry="5" fill="var(--m-limb)"/></g></g></svg>`);
+}
+function holdRowHTML(x) {
+  const on = store.hold === x.id;
+  return `<div class="up-hold"><p class="up-why">${on ? T("holdOn") : T("holdHelp")}</p>
+    <button class="btn ${on ? "ghost " : ""}small" type="button" data-hold="${on ? "" : x.id}" aria-pressed="${on}">${I.heart}<span>${on ? T("holdDrop") : T("holdGive")}</span></button></div>`;
+}
+function setHold(id) {
+  if (id && !findCount(findsState(), id)) return;
+  if ((store.hold || "") === id) return;
+  if (id) store.hold = id; else delete store.hold;
+  save(); paintMascot(); sfx(id ? "ding" : "undo"); buzz(15);
+  if (sheetId === "me") { renderSheet(true); const b = $("shBody").querySelector("[data-hold]"); if (b) b.focus({ preventScroll: true });
+    const av = $("shBody").querySelector(".me-av"); if (av && id) { setMood(av, "cheer"); jump(av); } }
+  say(id ? T("holdSay", findName(id)) : T("holdSayNone"), "", id ? "cheer" : "happy", 3000);
+}
 
 /* ================= Tunas garden ================= */
 // Me → Tunas garden: a small scene around Tunas where finds you own can be planted in spots. Tap a spot, pick a find;
@@ -4151,7 +4184,7 @@ function mascotSVG() {
   const svg = cls ? base.replace("<svg ", `<svg class="${cls}" `) : base;
   return worn ? svg.replace(/<\/g>\s*<\/svg>\s*$/, `<g class="acc">${on.svg}</g></g></svg>`) : svg;
 }
-function paintMascot() { const m = $("mascot"); if (m) m.innerHTML = mascotSVG(); }
+function paintMascot() { const m = $("mascot"); if (m) m.innerHTML = holdSVG(mascotSVG()); }
 /* Living Tunas: the home Tunas idles to the time of day and today's progress. Looks only: no XP, nothing to tap for.
    morning = a big stretch, night = slow sleepy breathing under a moon, over halfway = a little sway, perfect day = hops and sparkles.
    Reduced motion keeps the moon and sparkles still. */
