@@ -1028,6 +1028,9 @@ a:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-vis
 .up-cost li.ok{border-color:var(--green)}
 .upbox .btn{width:100%}
 .up-why{margin:0;font-size:var(--fs-xs);font-weight:700;color:var(--muted)}
+.up-hold{width:100%;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:2px dashed var(--line)}
+.up-hold .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.up-hold .btn svg{width:18px;height:18px;fill:currentColor}
 .upbox.rolling .up-card{animation:upShake .45s ease-in-out infinite,upGlow 1.5s ease-in forwards}
 @keyframes upShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg) translateX(-2px)}75%{transform:rotate(7deg) translateX(2px)}}
 @keyframes upGlow{from{box-shadow:0 0 0 0 var(--gold)}to{box-shadow:0 0 34px 10px var(--gold)}}
