@@ -2792,7 +2792,8 @@ function syncTabs() {
 }
 function goTab(tab) {
   if (sheetId === "editor" && ED && ED.dirty) return requestCloseEditor(); // unsaved edits ask first
-  if (tab === "home") { if (sheetId) closeSheet(); else window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" }); return; }
+  // Today is always one tap away, however deep the open page is (closeSheet alone only steps back one level).
+  if (tab === "home") { if (sheetId) { subPane = ""; sheetStack = []; closeSheet(); } else window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" }); return; }
   if (sheetId === tab && subPane) return closeSheet(); // tapping the tab again goes back to the page's top level
   if (sheetId === tab) { $("shBody").scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" }); return; }
   audio(); subPane = ""; if (tab === "settings" || tab === "routine") settingsPane = "";
