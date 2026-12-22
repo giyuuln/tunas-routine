@@ -892,17 +892,36 @@ function comboHit(rect) {
 // While a celebration screen is up (chest, level up, perfect day, recap), toasts wait and show once it closes, so they
 // never cover the chest, the gifts or the title. Toasts already on screen when it opens step aside and come back after
 // with their full time. Error toasts always show right away.
-const heldToasts = [], celeUp = () => !$("cele").hidden;
+// News toasts (badges, quests, trail stops, records) show one at a time, so a celebration closing never drops a stack
+// of them over Tunas's speech bubble. While more are waiting, the one on screen is a little shorter and shows "+N".
+// Errors and toasts with a button (Undo) skip the line and show at once.
+const heldToasts = [], waitToasts = [], celeUp = () => !$("cele").hidden; let curToast = null;
+const urgentToast = t => t.classList.contains("err") || t.classList.contains("has-act");
 function toast(html, icon, ms, action) { const t = document.createElement("div"); t.className = "toast" + (icon === "x" ? " err" : ""); t.innerHTML = `<i>${I[icon || "star"] || icon}</i><span>${html}</span>`;
   if (action) { const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = action.label;
     b.onclick = () => { t.remove(); action.fn(); }; t.appendChild(b); t.classList.add("has-act"); }
   t.dataset.ms = ms || 2800;
-  if (icon !== "x" && celeUp()) heldToasts.push(t); else showToast(t);
+  if (icon !== "x" && celeUp()) heldToasts.push(t); else if (urgentToast(t)) showToast(t); else { waitToasts.push(t); pumpToasts(); }
   return t; }
-function showToast(t) { clearTimeout(t._out); t.classList.remove("out"); $("toasts").appendChild(t);
-  t._out = setTimeout(() => { t.classList.add("out"); t._out = setTimeout(() => t.remove(), 320); }, +t.dataset.ms); }
-function holdToasts() { $("toasts").querySelectorAll(".toast:not(.err):not(.out)").forEach(t => { clearTimeout(t._out); t.remove(); heldToasts.push(t); }); }
-function flushToasts() { heldToasts.splice(0).filter(t => !t.dataset.gone).forEach((t, i) => setTimeout(() => { if (!t.dataset.gone && !celeUp()) showToast(t); else if (!t.dataset.gone) heldToasts.push(t); }, 250 + i * 220)); }
+function showToast(t, ms, done) { clearTimeout(t._out); t.classList.remove("out"); $("toasts").appendChild(t);
+  t._out = setTimeout(() => { t.classList.add("out"); if (done) done(); t._out = setTimeout(() => t.remove(), 320); }, ms || +t.dataset.ms); }
+// "+N" on the toast on screen: how many more are waiting their turn.
+function toastMore() { if (!curToast) return; const n = waitToasts.filter(t => !t.dataset.gone).length; let m = curToast.querySelector(".toast-more");
+  if (!n) { if (m) m.remove(); return; }
+  if (!m) { m = document.createElement("em"); m.className = "toast-more"; m.setAttribute("aria-hidden", "true"); curToast.appendChild(m); } m.textContent = "+" + n; }
+function pumpToasts() {
+  if (curToast && curToast.isConnected && !curToast.dataset.gone && !curToast.classList.contains("out")) return toastMore();
+  curToast = null; if (celeUp()) return;
+  let t; while ((t = waitToasts.shift()) && t.dataset.gone);
+  if (!t) return;
+  const left = waitToasts.filter(x => !x.dataset.gone).length, ms = +t.dataset.ms;
+  curToast = t; const me = t; showToast(t, left ? Math.min(ms, left >= 3 ? 1700 : 2200) : ms, () => { if (curToast === me) { curToast = null; pumpToasts(); } });
+  toastMore(); }
+function holdToasts() { $("toasts").querySelectorAll(".toast:not(.err):not(.out)").forEach(t => { clearTimeout(t._out); t.remove(); const m = t.querySelector(".toast-more"); if (m) m.remove(); heldToasts.push(t); });
+  curToast = null; heldToasts.push(...waitToasts.splice(0)); }
+function flushToasts() { const back = heldToasts.splice(0).filter(t => !t.dataset.gone); if (!back.length) return;
+  setTimeout(() => { if (celeUp()) { heldToasts.push(...back.filter(t => !t.dataset.gone)); return; }
+    back.forEach(t => { if (t.dataset.gone) return; if (urgentToast(t)) showToast(t); else waitToasts.push(t); }); pumpToasts(); }, 250); }
 // One Undo toast at a time: a new tick replaces the old offer instead of stacking toasts.
 let undoToast = null;
 function dropUndo() { if (undoToast) { undoToast.dataset.gone = 1; clearTimeout(undoToast._out); undoToast.remove(); undoToast = null; } }
