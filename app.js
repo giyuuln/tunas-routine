@@ -1124,8 +1124,12 @@ function renderTop(S) {
   $("lvName").innerHTML = `${T("level", S.L.n)} · <span>${titleOf(S.L.n)}</span>`;
   setFill($("lvFill"), 100 * S.L.cur / S.L.span); $("lvBar").textContent = T("xpOf", S.L.cur, S.L.span);
   $("lvNext").innerHTML = `${I.chest}<span>${esc(lvNextText(S.L.n))}</span><i class="chev" aria-hidden="true"></i>`;
-  $("progStreak").className = "prog-fl" + (S.streak ? "" : " off"); $("progStreak").innerHTML = `${I.flame}<b>${T("streakShort", S.streak)}</b>`;
-  $("progStreak").setAttribute("aria-label", `${T("streakDays", S.streak)}. ${T("tabProgress")}`);
+  // No streak going: instead of a grey "0 days", invite a fresh start and say how many ticks today begin one (streakNeed,
+  // the same count the morning recap gives), so the number shrinks as they tick.
+  const need = S.streak ? 0 : streakNeed(routineDate()), ps = $("progStreak");
+  ps.className = "prog-fl" + (S.streak ? "" : need ? " start" : " off");
+  ps.innerHTML = need ? `${I.flame}<b>${T("streakGo")}</b><small>${T("streakGoNeed", need)}</small>` : `${I.flame}<b>${T("streakShort", S.streak)}</b>`;
+  ps.setAttribute("aria-label", `${need ? T("streakGoAria", need) : T("streakDays", S.streak)}. ${T("tabProgress")}`);
   $("progLevel").setAttribute("aria-label", `${T("level", S.L.n)}, ${T("xpOf", S.L.cur, S.L.span)}. ${lvNextText(S.L.n)}. ${T("roadName")}`);
 }
 /* ================= Rotating daily quests ================= */
