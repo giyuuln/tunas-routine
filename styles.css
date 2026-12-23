@@ -673,6 +673,10 @@ body.sheet-top .scrim{z-index:74} body.sheet-top .sheet{z-index:75}
 .prog-fl svg{width:26px;height:26px;fill:var(--orange)}
 .prog-fl.off svg{fill:var(--control)}
 .prog-fl b{font-size:var(--fs-sm);font-weight:var(--fw-heavy);white-space:nowrap}
+/* No streak yet: a warm "Start today" with the ticks left, not a grey 0. */
+.prog-fl.start svg{fill:var(--orange);opacity:.55}
+.prog-fl.start b{color:var(--orange-ink)}
+.prog-fl small{font-size:var(--fs-xs);font-weight:var(--fw-strong);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .prog-lv{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;padding:12px 14px;text-align:left}
 .prog-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-sm);font-weight:var(--fw-strong)}
 .prog-top b{font-weight:var(--fw-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
