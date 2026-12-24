@@ -110,6 +110,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .q-rew svg{width:14px;height:14px;fill:currentColor}
 .quest.won .q-rew{background:var(--green);color:var(--on-color)}
 .quest.back .q-ico{background:var(--pink);color:#fff}
+.quest.wkq .q-ico{background:var(--sky);color:#fff}
 .q-fresh{margin:0;padding:8px 0 6px;border-top:2px solid var(--line);text-align:center;font-size:var(--fs-xs);font-weight:var(--fw-strong);color:var(--muted)}
 
 
