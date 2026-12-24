@@ -581,7 +581,7 @@ function ramSet(change) { change(ramState()); ramState(); if (!save()) return; l
 const RAM_SVG = `<svg viewBox="0 0 64 48"><path d="M30 6a18 18 0 1 0 18 24A15 15 0 0 1 30 6z" fill="var(--gold)" stroke="var(--gold-d)" stroke-width="3" stroke-linejoin="round"/><path d="M48 8l1.6 3.4 3.4 1.6-3.4 1.6L48 18l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="var(--gold)"/><path d="M53 24v6M50 27h6" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const beforeJoinDay = d => !!store.join && store.join.day === dkey(d);
 const beforeJoin = (n, d) => beforeJoinDay(d) && n.to != null && n.to <= store.join.at;
-function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); flamesState(); trailState(); goldState(); eveState(); reflState(); lightState(); holdState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
+function normStore() { store.days ||= {}; store.weeks ||= {}; store.logs ||= {}; store.seen ||= {}; store.rest ||= {}; store.rem ||= {}; store.counts ||= {}; findsState(); shieldState(); wchestState(); lvupState(); backState(); planState(); woState(); exState(); joinState(); notesState(); pauseState(); ramState(); recsState(); gardenState(); flamesState(); trailState(); goldState(); eveState(); reflState(); lightState(); wkqState(); holdState(); badgeState(); monthState(); if (typeof asstState === "function") asstState(); }
 normStore();
 // Save online (cloud.js) hears about every save, so a signed-in player's progress is uploaded a few seconds later.
 function save() { const ok = storeSet(DATA_KEY, JSON.stringify(store)); if (ok && typeof clOnSaved === "function") clOnSaved(); return ok; }
@@ -1174,10 +1174,12 @@ function renderQuests(S) {
   // Golden habit row: like the comeback row, shown apart from the 3 quests, so it never makes the chest harder.
   const gId = goldId(routineDate()), gIt = gId && BLOCKS.flatMap(b => b.items).find(i => i.id === gId), gOn = !!(gId && (store.days[dkey(routineDate())] || {})[gId]);
   const gd = gIt ? `<div class="quest gold${gOn ? " won" : ""}"><div class="q-ico">${I.spark}</div><div class="q-main"><div class="q-t">${T("qGold", esc(itemTitle(gIt, routineDate())))}</div><div class="q-sub">${T(gOn ? "goldGot" : "goldHow")}</div></div><span class="q-rew">${gOn ? T("done") : "x" + GOLD_X}</span></div>` : "";
+  const wq = wkqToday(routineDate()), wn = wq && (wq.won ? wq.of : wq.n);
+  const wk = wq ? `<div class="quest wkq${wq.won ? " won" : ""}"><div class="q-ico">${I.party}</div><div class="q-main"><div class="q-t">${T(wq.light ? "qWkqLight" : "qWkq")}</div><div class="bar${wq.won ? " green" : ""}"><i style="${fillPct(100 * wn / wq.of)}"></i><b>${wn} / ${wq.of}</b></div><div class="q-sub">${wq.got ? T("wkqGot", findName(wq.got)) : T("wkqHow")}</div></div><span class="q-rew">${wq.won ? T("done") : I.spark + T("wkqTag")}</span></div>` : "";
   const list = $("quests"); if (!list) return;
   // Open quests first; finished ones move down with a check, so what's left stands out. All done = one calm line on top.
   const order = [...QS.filter(q => q.n < q.of), ...QS.filter(q => q.n >= q.of)];
-  list.innerHTML = (renderQuests.allWon ? `<p class="q-alldone">${I.check}<span>${T("qAllDone")}</span></p>` : "") + bk + gd + order.map(q => { const won = q.n >= q.of;
+  list.innerHTML = (renderQuests.allWon ? `<p class="q-alldone">${I.check}<span>${T("qAllDone")}</span></p>` : "") + bk + gd + wk + order.map(q => { const won = q.n >= q.of;
     return `<div class="quest${won ? " won" : ""}"><div class="q-ico">${I[q.ico]}</div><div class="q-main"><div class="q-t">${q.t}</div><div class="bar${won ? " green" : ""}"><i style="${fillPct(100*q.n/q.of)}"></i><b>${q.n} / ${q.of}</b></div></div><span class="q-rew${!won && !q.rew ? " chest" : ""}">${won ? T("done") : q.rew ? "+" + q.rew : I.chest + T("chestTag")}</span></div>`; }).join("") + pityHTML() + `<p class="q-fresh">${T("qFresh")}</p>`;
 }
 /* ================= Today: game-level strip ================= */
@@ -3749,6 +3751,33 @@ function wchestRow() {
     <span class="wc-pips big" aria-hidden="true">${pips}</span>`;
 }
 
+/* ================= Saturday bonus quest ================= */
+// Every Saturday one extra quest sits on top of the daily three: make the day count for the streak (80% of today's
+// habits, or every ★ habit on a light day). Winning it gives one Common find, new ones first. It's its own row like the
+// golden habit, so it never makes the chest harder, and missing it costs nothing. The find leaves the chest pity
+// counters alone, so "a Rare within N chests" stays exact. A rest day has no bonus quest: resting is the plan that day.
+// Saved as store.wkq = { "YYYY-MM-DD": find id }. Backups carry it with the rest of store. Old data has none.
+const WKQ_DAY = 6;
+function wkqState() {
+  const w = store.wkq; if (w == null) return;
+  if (!w || typeof w !== "object" || Array.isArray(w)) { delete store.wkq; return; }
+  Object.keys(w).forEach(k => { if (!/^\d{4}-\d\d-\d\d$/.test(k) || typeof w[k] !== "string") delete w[k]; });
+}
+function wkqToday(d = routineDate()) {
+  if (d.getDay() !== WKQ_DAY || isRest(d)) return null;
+  const done = store.days[dkey(d)] || {}, light = isLight(d), ids = light ? keyIds(d) : ratioIds(d); if (!ids.length) return null;
+  const of = light ? ids.length : Math.max(1, Math.ceil(0.8 * ids.length - 1e-9));
+  return { light, of, n: Math.min(of, ids.filter(id => done[id]).length), won: dayDone(d), got: (store.wkq || {})[dkey(d)] || null };
+}
+function checkWkq() {
+  const d = routineDate(), q = wkqToday(d); if (!q || !q.won || q.got) return;
+  const today = dkey(d), w = (store.wkq ||= {}), got = openFind(today, Math.random, 0, true); w[today] = got.item.id;
+  Object.keys(w).forEach(k => { if (k < dkey(new Date(Date.now() - 70 * 864e5))) delete w[k]; });
+  const wc = wearNewCards(); save();
+  queueCele({ title: T("wkqTitle"), sub: T("wkqSub"), color: "green", sound: "level", extra: `<div class="find-list">${findCard(got)}${wc}</div>`, btn: T("chestBtn"), tiles: [] });
+  renderQuests(lastS || computeAll());
+}
+
 /* ================= Chest finds ================= */
 // Each chest gives one find to keep: r 0 = common, 1 = rare, 2 = epic. Names live in i18n (finds).
 // Odds per chest: 70% common, 25% rare, 5% epic. The 5th chest in a row without a rare is always rare or better,
@@ -3849,14 +3878,15 @@ function rollRarity(f, rand, minR = 0) {
   if (minR >= 1 || f.dry + 1 >= RARE_PITY) return rand() < FIND_ODDS[2] / (FIND_ODDS[1] + FIND_ODDS[2]) ? 2 : 1;
   const x = rand(); return x < FIND_ODDS[2] ? 2 : x < FIND_ODDS[2] + FIND_ODDS[1] ? 1 : 0;
 }
-function openFind(today, rand = Math.random, minR = 0) {
+// common = a Common find that leaves the pity counters alone (the Saturday bonus), so the chest promise stays exact.
+function openFind(today, rand = Math.random, minR = 0, common = false) {
   const f = findsState(), first = !minR && !FINDS.some(x => findCount(f, x.id));
-  const r = first ? 0 : rollRarity(f, rand, minR), day = keyToDate(today), pool = FINDS.filter(x => x.r === r && inSeason(x, day)), fresh = pool.filter(x => !findCount(f, x.id));
+  const r = first || common ? 0 : rollRarity(f, rand, minR), day = keyToDate(today), pool = FINDS.filter(x => x.r === r && inSeason(x, day)), fresh = pool.filter(x => !findCount(f, x.id));
   const dull = pool.filter(x => !isShiny(f, x.id)), season = fresh.filter(x => x.m || x.ram), from = season.length ? season : fresh.length ? fresh : dull.length ? dull : pool;
   const item = first ? FINDS.find(x => x.id === FIRST_FIND) : from[Math.floor(rand() * from.length)];
   const n = findCount(f, item.id) + 1;
   f.got[item.id] = { n, d: (f.got[item.id] || {}).d || today }; f.log[today] = item.id;
-  f.dry = r >= 1 ? 0 : f.dry + 1; f.edry = r === 2 ? 0 : f.edry + 1;
+  if (!common) { f.dry = r >= 1 ? 0 : f.dry + 1; f.edry = r === 2 ? 0 : f.edry + 1; }
   Object.keys(f.log).forEach(k => { if (k < dkey(new Date(Date.now() - 40 * 864e5))) delete f.log[k]; });
   return { item, n };
 }
@@ -4648,7 +4678,7 @@ function refresh(keepSheet) {
     tiles: gifts ? [] : [{ k:T("tTotal"), v:S.xp, i:"bolt", c:"--gold" }, { k:T("tNext"), v:`${S.L.span - S.L.cur}`, i:"", c:"--sky" }] });
   checkGrow(S, !!lastS); checkStreakRp(S, !!lastS);
   prevCleared = states; lastS = S; paintVibe(S);
-  checkChest(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderRefl(); oneExtra(); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
+  checkChest(); checkWkq(); checkTrail(S); checkMonth(); renderMonth(); renderTrail(S); renderEve(S); renderRefl(); oneExtra(); renderAppBadge(S); checkRecap(); checkWeekRecap(); coach();
   if (!mascotTimer) contextSay();
 }
 
